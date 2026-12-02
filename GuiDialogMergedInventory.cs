@@ -135,7 +135,9 @@ public class GuiDialogMergedInventory : GuiDialogGeneric
 		}
 		grip = ElementBounds.Fixed(EnumDialogArea.RightBottom, 0.0, 0.0, GripSize, GripSize).WithParent(bounds);
 		scrolledBounds2.Outer.ForkBoundingParent(elementToDialogPadding, elementToDialogPadding + 30.0).WithParent(bounds);
-		GuiComposer guiComposer = (base.SingleComposer = capi.Gui.CreateCompo(inventory.InventoryID, bounds));
+		// The title bar keeps the Movable position under the composer name, so the name must be the same for every
+		// merged window (InventoryID is new each time)
+		GuiComposer guiComposer = (base.SingleComposer = capi.Gui.CreateCompo("inventoryorganizer-merged", bounds));
 		GuiComposer guiComposer3 = guiComposer;
 		GuiComposer composer = guiComposer3;
 		GuiElementDialogTitleBar guiElementDialogTitleBar = new GuiElementDialogTitleBar(capi, DialogTitle, composer, CloseAction);
