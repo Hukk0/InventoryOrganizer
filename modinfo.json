@@ -1,0 +1,14 @@
+﻿{
+  "type": "code",
+  "modid": "inventoryorganizer",
+  "name": "Inventory Organizer",
+  "authors": [
+    "Hukko"
+  ],
+  "description": "All containers in reach in one window, sorting, search, quick stack and restock, locked slots and inventory tweaks. Successor of Chest Organizer and Xandus Inventory Tweaks: remove those, they conflict.",
+  "version": "1.0.4",
+  "side": "Client",
+  "dependencies": {
+    "game": "1.22.0"
+  }
+}

@@ -1,0 +1,62 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>InventoryOrganizer</AssemblyName>
+    <GenerateAssemblyInfo>False</GenerateAssemblyInfo>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <DebugType>none</DebugType>
+    <ModDir>..\InventoryOrganizer</ModDir>
+    <!-- version is taken from modinfo.json so the zip name always matches it -->
+    <Version>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\modinfo.json')), '"version"\s*:\s*"([^"]+)"').Groups[1].Value)</Version>
+  </PropertyGroup>
+  <!-- Game DLLs: a game install from the VINTAGE_STORY environment variable (DLLs in the root, Lib and Mods),
+       or else a flat folder ..\Lib with all of them (LibDir can be passed with -p:LibDir=...). -->
+  <PropertyGroup Condition="'$(LibDir)' == '' And '$(VINTAGE_STORY)' != ''">
+    <GameRoot>$(VINTAGE_STORY)</GameRoot>
+    <GameLib>$(VINTAGE_STORY)\Lib</GameLib>
+    <GameMods>$(VINTAGE_STORY)\Mods</GameMods>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(GameRoot)' == ''">
+    <LibDir Condition="'$(LibDir)' == ''">..\Lib</LibDir>
+    <GameRoot>$(LibDir)</GameRoot>
+    <GameLib>$(LibDir)</GameLib>
+    <GameMods>$(LibDir)</GameMods>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="VintagestoryAPI"><HintPath>$(GameRoot)\VintagestoryAPI.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="VintagestoryLib"><HintPath>$(GameRoot)\VintagestoryLib.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="VSSurvivalMod"><HintPath>$(GameMods)\VSSurvivalMod.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="VSEssentials"><HintPath>$(GameMods)\VSEssentials.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="cairo-sharp"><HintPath>$(GameLib)\cairo-sharp.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>$(GameLib)\0Harmony.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="OpenTK.Graphics"><HintPath>$(GameLib)\OpenTK.Graphics.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Newtonsoft.Json"><HintPath>$(GameLib)\Newtonsoft.Json.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="modinfo.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="modicon.png" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="assets\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- Собирает папку мода и zip рядом с исходниками -->
+  <Target Name="PackMod" AfterTargets="Build">
+    <RemoveDir Directories="$(ModDir)" />
+    <Copy SourceFiles="$(TargetPath);modinfo.json" DestinationFolder="$(ModDir)" />
+    <Copy SourceFiles="@(None)" DestinationFiles="@(None->'$(ModDir)\%(Identity)')" Condition="'%(Extension)' != '.json' Or '%(Filename)' != 'modinfo'" />
+    <ZipDirectory SourceDirectory="$(ModDir)" DestinationFile="..\InventoryOrganizer_$(Version).zip" Overwrite="true" />
+  </Target>
+  <!-- Install into the game's Mods folder: drop other InventoryOrganizer zips (and the old InventoryOrganiser / ChestOrganizerReborn ones), copy the fresh one.
+       If the game is running and holds the file, only a warning is printed. -->
+  <PropertyGroup>
+    <GameModsDir>$(APPDATA)\VintagestoryData\Mods</GameModsDir>
+  </PropertyGroup>
+  <Target Name="InstallMod" AfterTargets="PackMod" Condition="Exists('$(GameModsDir)')">
+    <ItemGroup>
+      <OldModZips Include="$(GameModsDir)\InventoryOrganizer_*.zip;$(GameModsDir)\InventoryOrganiser_*.zip;$(GameModsDir)\ChestOrganizerReborn_*.zip" Exclude="$(GameModsDir)\InventoryOrganizer_$(Version).zip" />
+    </ItemGroup>
+    <Delete Files="@(OldModZips)" ContinueOnError="WarnAndContinue" />
+    <Copy SourceFiles="..\InventoryOrganizer_$(Version).zip" DestinationFolder="$(GameModsDir)" ContinueOnError="WarnAndContinue" />
+  </Target>
+</Project>

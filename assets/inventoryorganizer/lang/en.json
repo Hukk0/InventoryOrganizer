@@ -1,0 +1,15 @@
+{
+  "title"     : "Merged",
+  "close"     : "Close",
+  "detach"    : "Detach",
+  "sort"      : "Sort\n<i>By item code, so variants of one item end up together.\nHold shift to sort by name, ctrl to sort by type (blocks by material, items, food, tools).</i>",
+  "find"      : "Find",
+  "merge"     : "Merge\n<i>Hold shift to merge all open containers.</i>",
+  "detachall" : "Detach all",
+  "quickstack": "Quick stack\n<i>Moves items from your hotbar and backpack that this window already contains.\nHold shift to deposit everything.\nMiddle-click a slot to lock it, locked slots are left alone.</i>",
+  "restock"   : "Restock\n<i>Tops up partial stacks in your hotbar and backpack from this window.\nHold shift to take everything (empty locked slots stay empty).</i>",
+  "openall"   : "Open/close all containers in range",
+  "lockeddrop": "This slot is locked, middle-click it to unlock before dropping",
+  "nosync"    : "Container contents are not synced with the server yet, try again",
+  "bagmounted": "Backpacks on the ground can only be viewed while mounted"
+}

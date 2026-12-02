@@ -1,0 +1,15 @@
+{
+  "title"     : "Mesclados",
+  "close"     : "Fechar",
+  "detach"    : "Desanexar",
+  "sort"      : "Ordenar\n<i>Pelo código do item, assim as variantes de um mesmo item ficam juntas.\nSegure Shift para ordenar por nome, Ctrl para ordenar por tipo (blocos por material, itens, comida, ferramentas).</i>",
+  "find"      : "Buscar",
+  "merge"     : "Mesclar\n<i>Segure Shift para mesclar todos os contêineres abertos.</i>",
+  "detachall" : "Desanexar todos",
+  "quickstack": "Empilhar rápido\n<i>Move da barra rápida e da mochila os itens que já existem nesta janela.\nSegure Shift para guardar tudo.\nClique com o botão do meio em um espaço para travá-lo, espaços travados não são mexidos.</i>",
+  "restock"   : "Reabastecer\n<i>Completa as pilhas incompletas da barra rápida e da mochila com itens desta janela.\nSegure Shift para pegar tudo (espaços travados vazios continuam vazios).</i>",
+  "openall"   : "Abrir/fechar todos os contêineres ao alcance",
+  "lockeddrop": "Este espaço está travado, clique com o botão do meio para destravar antes de soltar",
+  "nosync"    : "O conteúdo do contêiner ainda não foi sincronizado com o servidor, tente novamente",
+  "bagmounted": "Mochilas no chão só podem ser visualizadas enquanto montado"
+}

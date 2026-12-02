@@ -1,0 +1,15 @@
+{
+  "title"     : "Ihopslagna",
+  "close"     : "Stäng",
+  "detach"    : "Separera",
+  "sort"      : "Sortera\n<i>Efter föremålskod, så varianter av samma föremål hamnar bredvid varandra.\nHåll nere shift för att sortera efter namn, ctrl för att sortera efter typ (block efter material, föremål, mat, verktyg).</i>",
+  "find"      : "Sök",
+  "merge"     : "Slå ihop\n<i>Håll nere shift för att slå ihop alla öppna behållare.</i>",
+  "detachall" : "Separera alla",
+  "quickstack": "Snabblagra\n<i>Flyttar föremål från snabbfältet och ryggsäcken som redan finns i det här fönstret.\nHåll nere shift för att lägga in allt.\nMittenklicka på en plats för att låsa den, låsta platser lämnas orörda.</i>",
+  "restock"   : "Fyll på\n<i>Fyller på ofullständiga högar i snabbfältet och ryggsäcken från det här fönstret.\nHåll nere shift för att ta allt (tomma låsta platser förblir tomma).</i>",
+  "openall"   : "Öppna/stäng alla behållare inom räckvidd",
+  "lockeddrop": "Platsen är låst, mittenklicka för att låsa upp innan du släpper",
+  "nosync"    : "Behållarens innehåll är inte synkroniserat med servern än, försök igen",
+  "bagmounted": "Ryggsäckar på marken kan bara visas när du rider"
+}
