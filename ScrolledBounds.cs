@@ -48,6 +48,9 @@ public class ScrolledBounds
 
 	private GuiElementScrollbar scrollbar;
 
+	/// <summary>Extra room left of the view that scrolled content may draw into (set before composing).</summary>
+	public double ClipLeft;
+
 	public double Width => outerWidth;
 
 	public double Height => outerHeight;
@@ -68,7 +71,8 @@ public class ScrolledBounds
 		inset = view.ForkBoundingParent(valueOrDefault, valueOrDefault, valueOrDefault, valueOrDefault);
 		Outer = inset.ForkBoundingParent(0.0, 0.0, useScroll ? 20.0 : 0.0);
 		outerWidth = Outer.fixedWidth;
-		Inner = (useScroll ? ElementBounds.Fixed(0.0, 0.0, innerWidth, innerHeight).WithParent(Outer) : view);
+		// scrolled content sits where the view is (inside the inset), not at the Outer's left edge
+		Inner = (useScroll ? ElementBounds.Fixed(valueOrDefault, 0.0, innerWidth, innerHeight).WithParent(Outer) : view);
 		SetChildren(view, inset, Outer);
 	}
 
@@ -92,8 +96,8 @@ public class ScrolledBounds
 		}
 		if (useScroll)
 		{
-			ElementBounds elementBounds = view.CopyOffsetedSibling();
-			elementBounds.fixedHeight -= 3.0;
+			// a little wider than the view, so the outlines around the edge slots (in the gap outside them) show
+			ElementBounds elementBounds = view.CopyOffsetedSibling(-padding - ClipLeft, -padding, 2.0 * padding + ClipLeft, padding - 3.0);
 			composer.AddInteractiveElement(Scrollbar(composer.Api), key).BeginClip(elementBounds);
 		}
 		return composer;

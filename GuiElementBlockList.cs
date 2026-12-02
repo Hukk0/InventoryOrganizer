@@ -6,6 +6,7 @@ using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Config;
 using Vintagestory.API.Datastructures;
+using Vintagestory.API.MathTools;
 using Vintagestory.GameContent;
 
 public class GuiElementBlockList : GuiElement
@@ -94,12 +95,27 @@ public class GuiElementBlockList : GuiElement
 
 	public event Action<int> OnBlockHover;
 
+	/// <summary>Color per container (RGB), shown as a strip on the left of its icon.</summary>
+	public int[] Colors;
+
+	private LoadedTexture strip;
+
+	private readonly HoverText stripTooltip;
+
+	private bool stripHovered;
+
+	/// <summary>Per container: the middle of its model on the icon (see IconMiddle), where its strip is centered.</summary>
+	private readonly double[] middles;
+
 	public GuiElementBlockList(ICoreClientAPI capi, ElementBounds bounds, MergedInventory inventory)
 		: base(capi, bounds)
 	{
 		blocks = inventory.PartIcons.ToList();
+		middles = blocks.Select(b => IconMiddle(capi, b.stack, b.entity)).ToArray();
 		close = new HoverIcon(capi, Lang.Get("inventoryorganizer:close"));
 		split = new HoverIcon(capi, Lang.Get("inventoryorganizer:detach"));
+		strip = new LoadedTexture(capi);
+		stripTooltip = new HoverText(capi, Lang.Get("inventoryorganizer:color"));
 		dragLine = new LoadedTexture(capi);
 		highlight = new BlockHighlight(capi);
 		this.inventory = inventory;
@@ -121,6 +137,131 @@ public class GuiElementBlockList : GuiElement
 		double num5 = Bounds.OuterWidth * (1.0 - DragWidthPct) / 2.0;
 		dragRect = new Rectangled(num5 - 2.0, -0.05 * num4 - 2.0, num4 + 4.0, 0.1 * num4 + 4.0);
 		Icons.MakeTexture(ref dragLine, Icons.Draw, Icons.Divider, (int)dragRect.Width, (int)dragRect.Height, white: false);
+		// a rounded white bar with a dark edge, tinted with the container's color when rendered
+		int stripW = (int)Math.Ceiling(GuiElement.scaled(StripWidth + 2.0));
+		int stripH = (int)Math.Ceiling(0.8 * num * StripHeightPct + GuiElement.scaled(2.0));
+		Icons.MakeTexture(ref strip, delegate(Context ctx)
+		{
+			double edge = GuiElement.scaled(1.0);
+			GuiElement.RoundRectangle(ctx, edge, edge, stripW - 2.0 * edge, stripH - 2.0 * edge, (stripW - 2.0 * edge) / 2.0);
+			ctx.SetSourceRGBA(1.0, 1.0, 1.0, 1.0);
+			ctx.FillPreserve();
+			ctx.SetSourceRGBA(0.0, 0.0, 0.0, 0.5);
+			ctx.LineWidth = edge;
+			ctx.Stroke();
+		}, stripW, stripH);
+	}
+
+	/// <summary>
+	/// Where the middle of a container's model shows on its icon, down from the icon's center, in icon sizes: the
+	/// height of its selection box put through the icon's transform (as the game draws it). A low chest (golden,
+	/// owl) sits below the center, as the game turns every chest about the same point.
+	/// </summary>
+	public static double IconMiddle(ICoreClientAPI capi, ItemStack stack, BlockEntity entity)
+	{
+		try
+		{
+			ModelTransform t = stack?.Collectible?.GuiTransform;
+			Cuboidf[] boxes = null;
+			try
+			{
+				boxes = entity?.Block?.GetSelectionBoxes(capi.World.BlockAccessor, entity.Pos);
+			}
+			catch (Exception)
+			{
+			}
+			if (boxes == null || boxes.Length == 0)
+			{
+				boxes = stack?.Block?.SelectionBoxes;
+			}
+			if (t == null || boxes == null || boxes.Length == 0)
+			{
+				return 0.0;
+			}
+			float x1 = boxes.Min(b => b.X1), y1 = boxes.Min(b => b.Y1), z1 = boxes.Min(b => b.Z1);
+			float x2 = boxes.Max(b => b.X2), y2 = boxes.Max(b => b.Y2), z2 = boxes.Max(b => b.Z2);
+			Matrixf m = new Matrixf();
+			m.Scale(t.ScaleXYZ.X, t.ScaleXYZ.Y, t.ScaleXYZ.Z);
+			m.RotateXDeg(t.Rotation.X);
+			m.RotateYDeg(t.Rotation.Y);
+			m.RotateZDeg(t.Rotation.Z);
+			m.Translate(-t.Origin.X, -t.Origin.Y, -t.Origin.Z);
+			double top = double.MinValue, bottom = double.MaxValue;
+			foreach (float x in new[] { x1, x2 })
+			{
+				foreach (float y in new[] { y1, y2 })
+				{
+					foreach (float z in new[] { z1, z2 })
+					{
+						double sy = m.TransformVector(new Vec4f(x, y, z, 1f)).Y;
+						top = Math.Max(top, sy);
+						bottom = Math.Min(bottom, sy);
+					}
+				}
+			}
+			// model up is screen up
+			return -(top + bottom) / 2.0;
+		}
+		catch (Exception)
+		{
+			return 0.0;
+		}
+	}
+
+	private const double StripWidth = 4.0;
+
+	private const double StripHeightPct = 0.25;
+
+	/// <summary>The strip's left edge, left of the list (in the window's frame), unscaled from the list's edge.</summary>
+	private const double StripLeft = -13.0;
+
+	/// <summary>Visible part of the list (it may scroll): strips of rows outside it are neither drawn nor clicked.</summary>
+	public ElementBounds Visible;
+
+	private bool RowVisible(Rectangled rect)
+	{
+		if (Visible == null)
+		{
+			return true;
+		}
+		double mid = rect.Y + rect.Height / 2.0;
+		return mid >= Visible.absY && mid <= Visible.absY + Visible.OuterHeight;
+	}
+
+	/// <summary>Where a click picks the color: around the strip, a bit bigger than it.</summary>
+	/// <summary>Top of a strip of height h: centered on the middle of the model on the icon, not on the row.</summary>
+	private double StripY(int i, Rectangled rect, double h)
+	{
+		double middle = (middles != null && i < middles.Length) ? Math.Clamp(middles[i], -0.3, 0.3) : 0.0;
+		// the icon is drawn at half the row size, centered at the row's middle
+		return rect.Y + (rect.Height - h) / 2.0 + middle * GuiElement.scaled(IconSize) / 2.0;
+	}
+
+	private bool OverStrip(int i, Rectangled rect, double mx, double my)
+	{
+		double x = rect.X + GuiElement.scaled(StripLeft);
+		double h = strip.Height;
+		double y = StripY(i, rect, h);
+		double pad = GuiElement.scaled(4.0);
+		return RowVisible(rect) && mx >= x - pad && mx < x + strip.Width + pad && my >= y - pad && my < y + h + pad;
+	}
+
+	/// <summary>Index of the container whose color strip is at the mouse, or -1.</summary>
+	public int StripAt(double mx, double my)
+	{
+		if (Colors == null)
+		{
+			return -1;
+		}
+		int found = -1;
+		ForEachBlock(delegate(int i, double size, Rectangled rect, double x, double y, bool inside)
+		{
+			if (found < 0 && OverStrip(i, rect, x, y))
+			{
+				found = i;
+			}
+		}, mx, my);
+		return found;
 	}
 
 	private void ForEachBlock(Action<int, double, Rectangled, double, double, bool> action, double mx = -1.0, double my = -1.0)
@@ -235,7 +376,9 @@ public class GuiElementBlockList : GuiElement
 		int num = hoveredIndex;
 		hoveredIndex = -1;
 		this.deltaTime = deltaTime;
+		stripHovered = false;
 		ForEachBlock(Render);
+		stripTooltip.Render(stripHovered, deltaTime);
 		if (num != hoveredIndex)
 		{
 			this.OnBlockHover?.Invoke(hoveredIndex);
@@ -273,6 +416,16 @@ public class GuiElementBlockList : GuiElement
 		}
 		dummySlot.Itemstack = blocks[i].stack;
 		api.Render.RenderItemstackToGui(dummySlot, num2, num3, posZ, num, -1, shading: true, rotate: false, showStackSize: false);
+		if (Colors != null && i < Colors.Length && dragFrom != i && RowVisible(rect))
+		{
+			// wider under the mouse, to show it can be clicked
+			bool over = dragFrom < 0 && OverStrip(i, rect, mx, my);
+			stripHovered |= over;
+			double h = strip.Height;
+			double w = over ? strip.Width * 1.5 : strip.Width;
+			double x = rect.X + GuiElement.scaled(StripLeft) - (w - strip.Width) / 2.0;
+			api.Render.Render2DTexturePremultipliedAlpha(strip.TextureId, x, StripY(i, rect, h), w, h, 250f, ContainerColors.Tint(Colors[i]));
+		}
 		if (flag)
 		{
 			close.Render(rect.X, rect.Y, deltaTime);
@@ -296,11 +449,13 @@ public class GuiElementBlockList : GuiElement
 		highlight.Dispose();
 		close.Tooltip.Dispose();
 		split.Tooltip.Dispose();
+		stripTooltip.Dispose();
 		DisposeTextures();
 	}
 
 	private void DisposeTextures()
 	{
+		strip.Dispose();
 		close.DisposeTextures();
 		split.DisposeTextures();
 		dragLine.Dispose();

@@ -292,6 +292,12 @@ public class MergedInventory : InventoryBase
 
 	private int count;
 
+	/// <summary>Opened by F: takes in containers that come into reach (when that setting is on).</summary>
+	public bool Live;
+
+	/// <summary>Containers the player took out of this window while in reach: not taken in again.</summary>
+	public readonly HashSet<BlockPos> Dismissed = new HashSet<BlockPos>();
+
 	public override ItemSlot this[int slotId]
 	{
 		get
@@ -338,6 +344,7 @@ public class MergedInventory : InventoryBase
 			current.Close(api.World.Player);
 		}
 		current = new MergedInventory(api);
+		current.Live = true;
 		current.AddRange(containers);
 	}
 
@@ -536,6 +543,7 @@ public class MergedInventory : InventoryBase
 	public void Remove(int index, bool reopen)
 	{
 		IncludedInventory includedInventory = parts[index];
+		Dismiss(includedInventory);
 		parts.RemoveAt(index);
 		UpdateParts();
 		if (reopen)
@@ -550,9 +558,19 @@ public class MergedInventory : InventoryBase
 
 	private void Remove(IncludedInventory removed)
 	{
+		Dismiss(removed);
 		parts.Remove(removed);
 		UpdateParts();
 		removed.Detach();
+	}
+
+	/// <summary>A removal in reach (close, detach, timeout) keeps the container out of what comes into reach; leaving reach doesn't.</summary>
+	private void Dismiss(IncludedInventory part)
+	{
+		if (!part.IsBag && Reach.InRange(api, part.Position, Reach.ServerSlack))
+		{
+			Dismissed.Add(part.Position.Copy());
+		}
 	}
 
 	private void UpdateParts()
@@ -746,6 +764,7 @@ public class MergedInventory : InventoryBase
 	{
 		parts.ForEach(delegate(IncludedInventory x)
 		{
+			Dismiss(x);
 			x.ReopenDialog();
 		});
 		parts.Clear();

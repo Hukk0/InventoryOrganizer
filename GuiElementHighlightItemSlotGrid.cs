@@ -10,7 +10,21 @@ public class GuiElementHighlightItemSlotGrid : GuiElementItemSlotGrid
 {
 	private readonly int[] boundaries;
 
+	/// <summary>Outlines for all containers shown together: solid outer edges, dashed shared ones (see DrawEdges).</summary>
 	private readonly LoadedTexture[] textures;
+
+	/// <summary>Thick outlines filling the whole gap (a single container: the hovered one).</summary>
+	private readonly LoadedTexture[] thick;
+
+	/// <summary>The same with square corners, for the hovered container among all outlines: a rounded corner
+	/// would leave a dark notch where it meets the neighbour's edge.</summary>
+	private readonly LoadedTexture[] square;
+
+	/// <summary>Slot tint per container, drawn under the items ("all outlines").</summary>
+	private readonly LoadedTexture[] fills;
+
+	/// <summary>Which container each shown slot belongs to (by rendered index), for the slot tint.</summary>
+	private int[] slotOwner;
 
 	private readonly OrderedDictionary<int, ItemSlot> rendered;
 
@@ -21,6 +35,9 @@ public class GuiElementHighlightItemSlotGrid : GuiElementItemSlotGrid
 	{
 		this.boundaries = boundaries;
 		textures = boundaries.Select((int _) => new LoadedTexture(capi)).ToArray();
+		thick = boundaries.Select((int _) => new LoadedTexture(capi)).ToArray();
+		square = boundaries.Select((int _) => new LoadedTexture(capi)).ToArray();
+		fills = boundaries.Select((int _) => new LoadedTexture(capi)).ToArray();
 		Traverse traverse = Traverse.Create(this);
 		traverse.Field<bool>("isLastSlotGridInComposite").Value = true;
 		rendered = traverse.Field<OrderedDictionary<int, ItemSlot>>("renderedSlots").Value;
@@ -44,93 +61,390 @@ public class GuiElementHighlightItemSlotGrid : GuiElementItemSlotGrid
 		int height = (int)Bounds.InnerHeight + 8;
 		int start = 0;
 		int nRendered = 0;
-		int i = 0;
-		for (int num = boundaries.Length; i < num; i++)
+		int num = boundaries.Length;
+		// each container's first and last slot among the shown ones (search hides some)
+		int[] firstShown = new int[num];
+		int[] lastShown = new int[num];
+		for (int i = 0; i < num; i++)
 		{
 			int next = ((i < num - 1) ? boundaries[i + 1] : inventory.Count);
-			Icons.MakeTexture(ref textures[i], delegate(Context ctx)
+			firstShown[i] = -1;
+			lastShown[i] = -1;
+			for (int s = start; s < next; s++)
 			{
-				DrawOutline(ctx, start, next - 1, ref nRendered);
-			}, width, height);
+				if (rendered.ContainsKey(s))
+				{
+					if (firstShown[i] < 0)
+					{
+						firstShown[i] = nRendered;
+					}
+					lastShown[i] = nRendered;
+					nRendered++;
+				}
+			}
 			start = next;
+		}
+		// which container each shown slot belongs to
+		int shown = Math.Min(nRendered, SlotBounds.Length);
+		int[] owner = new int[shown];
+		slotOwner = owner;
+		for (int i = 0; i < num; i++)
+		{
+			for (int k = firstShown[i]; k >= 0 && k <= lastShown[i] && k < shown; k++)
+			{
+				owner[k] = i;
+			}
+		}
+		for (int i = 0; i < num; i++)
+		{
+			int container = i;
+			int a = firstShown[i];
+			int b = lastShown[i];
+			Icons.MakeTexture(ref textures[i], ctx => DrawEdges(ctx, container, a, b, owner), width, height, sharp: true);
+			Icons.MakeTexture(ref thick[i], ctx => DrawOutline(ctx, a, b, wide: true), width, height);
+			Icons.MakeTexture(ref square[i], ctx => DrawSquare(ctx, container, a, b, owner), width, height, sharp: true);
 		}
 	}
 
-	private void DrawOutline(Context context, int start, int end, ref int nRendered)
+	/// <summary>
+	/// The container's outline for "all outlines": thick lines down the middle of the gaps around its slots. An outer
+	/// edge, or one shared with a container of the same color, is solid; one shared with a different color is split
+	/// lengthwise, each container filling its own side, with a dark thread between (each tinted with its own color).
+	/// </summary>
+	private void DrawEdges(Context context, int container, int start, int end, int[] owner)
 	{
-		int num = -1;
-		int num2 = -1;
-		for (int i = start; i <= end; i++)
+		int n = owner.Length;
+		if (start < 0 || end < 0 || start >= n)
 		{
-			if (rendered.ContainsKey(i))
+			return;
+		}
+		end = Math.Min(end, n - 1);
+		ElementBounds first = SlotBounds[0];
+		double slotW = first.fixedWidth;
+		double slotH = first.fixedHeight;
+		double stepX = slotW + unscaledSlotPadding;
+		double stepY = slotH + unscaledSlotPadding;
+		double Px(double v) => Math.Round(GuiElement.scaled(v)) + 4.0;
+		// The gap before column c / row r, in whole pixels, and a whole-pixel point in its middle where one
+		// container's piece ends and the next one's begins: pieces are filled rectangles that meet exactly there,
+		// with no soft (antialiased) edge between two colors
+		double GX0(int c) => Px(first.fixedX + c * stepX - unscaledSlotPadding);
+		double GX1(int c) => Px(first.fixedX + c * stepX);
+		double GY0(int r) => Px(first.fixedY + r * stepY - unscaledSlotPadding);
+		double GY1(int r) => Px(first.fixedY + r * stepY);
+		double SX(int c) => GX0(c) + Math.Floor((GX1(c) - GX0(c)) / 2.0);
+		double SY(int r) => GY0(r) + Math.Floor((GY1(r) - GY0(r)) / 2.0);
+		int Owner(int k) => (k >= 0 && k < n) ? owner[k] : -1;
+		// only edges with no slot on the other side: between containers the slot tint shows whose slot is whose
+		var horizontal = new System.Collections.Generic.HashSet<(int c, int r)>();
+		var vertical = new System.Collections.Generic.HashSet<(int c, int r)>();
+		for (int k = start; k <= end; k++)
+		{
+			int r = k / cols;
+			int c = k % cols;
+			if (Owner(k - cols) < 0)
 			{
-				if (num < 0 && i >= start)
-				{
-					num = nRendered;
-				}
-				num2 = nRendered;
-				nRendered++;
+				horizontal.Add((c, r));
+			}
+			if (Owner(k + cols) < 0)
+			{
+				horizontal.Add((c, r + 1));
+			}
+			if (c == 0 || Owner(k - 1) < 0)
+			{
+				vertical.Add((c, r));
+			}
+			if (c == cols - 1 || Owner(k + 1) < 0)
+			{
+				vertical.Add((c + 1, r));
 			}
 		}
-		start = num;
-		end = num2;
+		context.Operator = Operator.Source;
+		context.Antialias = Antialias.None;
+		context.SetSourceRGBA(1.0, 1.0, 1.0, 1.0);
+		context.NewPath();
+		// a horizontal piece along row line r over column c; a vertical one along column line c over row r
+		foreach (var (c, r) in horizontal)
+		{
+			context.Rectangle(SX(c), GY0(r), SX(c + 1) - SX(c), GY1(r) - GY0(r));
+		}
+		foreach (var (c, r) in vertical)
+		{
+			context.Rectangle(GX0(c), SY(r), GX1(c) - GX0(c), SY(r + 1) - SY(r));
+		}
+		// a corner of this container (a horizontal and a vertical piece meeting): fill the whole gap crossing
+		foreach (var (c, r) in vertical)
+		{
+			foreach (int rr in new int[2] { r, r + 1 })
+			{
+				if (horizontal.Contains((c, rr)) || horizontal.Contains((c - 1, rr)))
+				{
+					context.Rectangle(GX0(c), GY0(rr), GX1(c) - GX0(c), GY1(rr) - GY0(rr));
+				}
+			}
+		}
+		context.Fill();
+	}
+
+	/// <summary>
+	/// The hovered container among all outlines: every gap around its slots filled whole, in whole pixels, square
+	/// corners. It covers the neighbours' edges next to it, with no soft edge or seam against them.
+	/// </summary>
+	private void DrawSquare(Context context, int container, int start, int end, int[] owner)
+	{
+		int n = owner.Length;
+		if (start < 0 || end < 0 || start >= n)
+		{
+			return;
+		}
+		end = Math.Min(end, n - 1);
+		ElementBounds first = SlotBounds[0];
+		double stepX = first.fixedWidth + unscaledSlotPadding;
+		double stepY = first.fixedHeight + unscaledSlotPadding;
+		double Px(double v) => Math.Round(GuiElement.scaled(v)) + 4.0;
+		double GX0(int c) => Px(first.fixedX + c * stepX - unscaledSlotPadding);
+		double GX1(int c) => Px(first.fixedX + c * stepX);
+		double GY0(int r) => Px(first.fixedY + r * stepY - unscaledSlotPadding);
+		double GY1(int r) => Px(first.fixedY + r * stepY);
+		bool Mine(int k) => k >= start && k <= end;
+		context.Operator = Operator.Source;
+		context.Antialias = Antialias.None;
+		context.SetSourceRGBA(1.0, 1.0, 1.0, 1.0);
+		context.NewPath();
+		for (int k = start; k <= end; k++)
+		{
+			int r = k / cols;
+			int c = k % cols;
+			if (!Mine(k - cols))
+			{
+				context.Rectangle(GX0(c), GY0(r), GX1(c + 1) - GX0(c), GY1(r) - GY0(r));
+			}
+			if (!Mine(k + cols))
+			{
+				context.Rectangle(GX0(c), GY0(r + 1), GX1(c + 1) - GX0(c), GY1(r + 1) - GY0(r + 1));
+			}
+			if (c == 0 || !Mine(k - 1))
+			{
+				context.Rectangle(GX0(c), GY0(r), GX1(c) - GX0(c), GY1(r + 1) - GY0(r));
+			}
+			if (c == cols - 1 || !Mine(k + 1))
+			{
+				context.Rectangle(GX0(c + 1), GY0(r), GX1(c + 1) - GX0(c + 1), GY1(r + 1) - GY0(r));
+			}
+		}
+		context.Fill();
+	}
+
+	/// <summary>The container's slots filled white, tinted with its color under the items ("all outlines").</summary>
+	private void DrawFill(Context context, int start, int end, int shown)
+	{
+		if (start < 0 || end < 0 || start >= shown)
+		{
+			return;
+		}
+		end = Math.Min(end, shown - 1);
+		ElementBounds first = SlotBounds[0];
+		double stepX = first.fixedWidth + unscaledSlotPadding;
+		double stepY = first.fixedHeight + unscaledSlotPadding;
+		double Px(double v) => Math.Round(GuiElement.scaled(v)) + 4.0;
+		for (int k = start; k <= end; k++)
+		{
+			double x = first.fixedX + k % cols * stepX;
+			double y = first.fixedY + k / cols * stepY;
+			context.Rectangle(Px(x), Px(y), Px(x + first.fixedWidth) - Px(x), Px(y + first.fixedHeight) - Px(y));
+		}
+		context.SetSourceRGBA(1.0, 1.0, 1.0, 1.0);
+		context.Fill();
+	}
+
+	private static void Stroke(Context context, System.Collections.Generic.List<(double x1, double y1, double x2, double y2)> edges)
+	{
+		if (edges.Count == 0)
+		{
+			return;
+		}
+		context.NewPath();
+		foreach (var (x1, y1, x2, y2) in edges)
+		{
+			context.MoveTo(x1, y1);
+			context.LineTo(x2, y2);
+		}
+		context.Stroke();
+	}
+
+	private void DrawOutline(Context context, int start, int end, bool wide, bool rounded = true)
+	{
 		int num3 = SlotBounds.Length;
 		if (start < 0 || end < 0 || start >= num3 || end >= num3)
 		{
 			return;
 		}
-		ElementBounds elementBounds = SlotBounds[start];
-		ElementBounds elementBounds2 = SlotBounds[end];
-		ElementBounds elementBounds3 = SlotBounds[(end < cols) ? end : (cols - 1)];
-		double num4 = GuiElement.scaled(elementBounds.fixedX - 1.0) + 4.0;
-		double num5 = GuiElement.scaled(elementBounds.fixedY - 1.0) + 4.0;
-		double num6 = GuiElement.scaled(elementBounds2.fixedX + elementBounds2.fixedWidth + 1.0) + 4.0;
-		double num7 = GuiElement.scaled(elementBounds2.fixedY + elementBounds2.fixedHeight + 1.0) + 4.0;
-		double num8 = GuiElement.scaled(elementBounds3.fixedX + elementBounds3.fixedWidth + 1.0) + 4.0;
-		double num9 = GuiElement.scaled(-1.0) + 4.0;
-		double num10 = GuiElement.scaled(elementBounds.fixedHeight + 2.0);
-		double num11 = GuiElement.scaled(4.0);
-		if (num7 - num5 < 1.1 * num10)
+		// The outline runs in the gap around the container's slots, but only in the half of the gap on its own
+		// side: where two containers meet, their lines lie side by side instead of on top of each other
+		ElementBounds first = SlotBounds[0];
+		double slotW = first.fixedWidth;
+		double slotH = first.fixedHeight;
+		double stepX = slotW + unscaledSlotPadding;
+		double stepY = slotH + unscaledSlotPadding;
+		// Whole screen pixels: slot edges are rounded, the line is half the gap (whole pixels too) and sits right
+		// against the slot edge, so it is sharp and never shares a pixel with the neighbour's line
+		double Px(double v) => Math.Round(GuiElement.scaled(v)) + 4.0;
+		double gap = Px(stepX) - Px(slotW);
+		// wide: the whole gap, for a single container on its own (nothing next to it is outlined)
+		double width = wide ? Math.Max(2.0, gap) : Math.Max(1.0, Math.Floor(gap / 2.0));
+		double offset = width / 2.0;
+		double L(int c) => Px(first.fixedX + c * stepX) - offset;
+		double R(int c) => Px(first.fixedX + c * stepX + slotW) + offset;
+		double T(int r) => Px(first.fixedY + r * stepY) - offset;
+		double B(int r) => Px(first.fixedY + r * stepY + slotH) + offset;
+		int r0 = start / cols;
+		int c0 = start % cols;
+		int r1 = end / cols;
+		int c1 = end % cols;
+		int last = Math.Min(cols, num3) - 1;
+		double radius = rounded ? 1.5 * width : 0.0;
+		context.NewPath();
+		if (r0 == r1)
 		{
-			GuiElement.RoundRectangle(context, num4, num5, num6 - num4, num7 - num5, num11);
+			RoundedPolygon(context, radius, (L(c0), T(r0)), (R(c1), T(r0)), (R(c1), B(r0)), (L(c0), B(r0)));
+		}
+		else if (r1 == r0 + 1 && c1 < c0)
+		{
+			// the two pieces don't touch: two boxes
+			RoundedPolygon(context, radius, (L(c0), T(r0)), (R(last), T(r0)), (R(last), B(r0)), (L(c0), B(r0)));
+			RoundedPolygon(context, radius, (L(0), T(r1)), (R(c1), T(r1)), (R(c1), B(r1)), (L(0), B(r1)));
 		}
 		else
 		{
-			double num12 = Math.PI / 2.0;
-			context.NewPath();
-			context.Arc(num4 + num11, num5 + num11, num11, -2.0 * num12, -1.0 * num12);
-			context.Arc(num8 - num11, num5 + num11, num11, -1.0 * num12, 0.0);
-			if (num8 - num6 < 0.1 * num10)
+			var points = new System.Collections.Generic.List<(double, double)> { (L(c0), T(r0)), (R(last), T(r0)) };
+			if (c1 == last)
 			{
-				context.Arc(num6 - num11, num7 - num11, num11, 0.0, 1.0 * num12);
+				points.Add((R(last), B(r1)));
 			}
 			else
 			{
-				context.Arc(num8 - num11, num7 - num10 - num11, num11, 0.0, 1.0 * num12);
-				context.ArcNegative(num6 + num11, num7 - num10 + num11, num11, -1.0 * num12, -2.0 * num12);
-				context.Arc(num6 - num11, num7 - num11, num11, 0.0, 1.0 * num12);
+				points.Add((R(last), B(r1 - 1)));
+				points.Add((R(c1), B(r1 - 1)));
+				points.Add((R(c1), B(r1)));
 			}
-			context.Arc(num9 + num11, num7 - num11, num11, 1.0 * num12, 2.0 * num12);
-			if (num4 > 0.1 * num10)
+			points.Add((L(0), B(r1)));
+			if (c0 > 0)
 			{
-				context.Arc(num9 + num11, num5 + num10 + num11, num11, 2.0 * num12, 3.0 * num12);
-				context.ArcNegative(num4 - num11, num5 + num10 - num11, num11, 1.0 * num12, 0.0);
+				points.Add((L(0), T(r0 + 1)));
+				points.Add((L(c0), T(r0 + 1)));
 			}
-			context.ClosePath();
+			RoundedPolygon(context, radius, points.ToArray());
 		}
-		context.SetSourceRGBA(new double[4] { 1.0, 1.0, 1.0, 0.8 });
-		context.LineWidth = GuiElement.scaled(2.0);
 		context.Operator = Operator.Source;
+		// square corners lie on whole pixels: no soft edge (it would show as a faint line against the neighbour)
+		context.Antialias = rounded ? Antialias.Gray : Antialias.None;
+		context.LineJoin = LineJoin.Miter;
+		context.SetSourceRGBA(1.0, 1.0, 1.0, 1.0);
+		context.LineWidth = width;
 		context.Stroke();
 	}
 
+	/// <summary>
+	/// A closed polygon (clockwise on screen) with its outer corners rounded off; inner corners stay square,
+	/// a rounded one would cut into the neighbouring container's line.
+	/// </summary>
+	private static void RoundedPolygon(Context context, double radius, params (double x, double y)[] p)
+	{
+		int n = p.Length;
+		if (radius <= 0.0)
+		{
+			// square corners: a plain polygon (a zero-size corner curve makes the stroke stick out past the corner)
+			context.MoveTo(p[0].x, p[0].y);
+			for (int i = 1; i < n; i++)
+			{
+				context.LineTo(p[i].x, p[i].y);
+			}
+			context.ClosePath();
+			return;
+		}
+		for (int i = 0; i < n; i++)
+		{
+			var prev = p[(i + n - 1) % n];
+			var cur = p[i];
+			var next = p[(i + 1) % n];
+			double inLen = Math.Max(Math.Abs(cur.x - prev.x), Math.Abs(cur.y - prev.y));
+			double outLen = Math.Max(Math.Abs(next.x - cur.x), Math.Abs(next.y - cur.y));
+			// a right turn (clockwise) is an outer corner
+			bool outer = (cur.x - prev.x) * (next.y - cur.y) - (cur.y - prev.y) * (next.x - cur.x) > 0;
+			double r = outer ? Math.Min(radius, Math.Min(inLen, outLen) / 2.0) : 0.0;
+			// points on the two edges, r away from the corner
+			double ax = cur.x - Math.Sign(cur.x - prev.x) * r;
+			double ay = cur.y - Math.Sign(cur.y - prev.y) * r;
+			double bx = cur.x + Math.Sign(next.x - cur.x) * r;
+			double by = cur.y + Math.Sign(next.y - cur.y) * r;
+			if (i == 0)
+			{
+				context.MoveTo(ax, ay);
+			}
+			else
+			{
+				context.LineTo(ax, ay);
+			}
+			context.CurveTo(cur.x, cur.y, cur.x, cur.y, bx, by);
+		}
+		context.ClosePath();
+	}
+
+	/// <summary>Color per container (RGB); white when not set.</summary>
+	public int[] Colors;
+
+	/// <summary>All outlines at once, or only the hovered container's.</summary>
+	public bool ShowAll;
+
 	public override void RenderInteractiveElements(float deltaTime)
 	{
-		base.RenderInteractiveElements(deltaTime);
-		if (highlight >= 0 && highlight < boundaries.Length && boundaries.Length > 1)
+		// a single container in the merged window gets its outline and tint too, the same as several
+		bool hovered = highlight >= 0 && highlight < boundaries.Length;
+		// slot tint: shows whose slot is whose; the hovered container's stays, the others fade. SlotTint draws it
+		// right after each slot's background, under the item, so the items keep their colors
+		int[] slotOwner = this.slotOwner;
+		int lit = highlight;
+		if (ShowAll && slotOwner != null)
 		{
-			api.Render.Render2DTexturePremultipliedAlpha(textures[highlight].TextureId, Bounds.renderX - 4.0, Bounds.renderY - 4.0, Bounds.OuterWidth + 8.0, Bounds.OuterHeight + 8.0);
+			SlotTint.Set(this, k => (k < slotOwner.Length) ? ContainerColors.Tint(ColorOf(slotOwner[k]), (hovered && slotOwner[k] != lit) ? 0.12f : 0.3f) : null);
 		}
+		else
+		{
+			SlotTint.Set(this, null);
+		}
+		base.RenderInteractiveElements(deltaTime);
+		if (ShowAll)
+		{
+			// outer edges in each container's color; the hovered one fully outlined on top, the others dimmed
+			for (int i = 0; i < textures.Length; i++)
+			{
+				if (i != highlight)
+				{
+					RenderOutline(textures[i], ColorOf(i), hovered ? 0.35f : 1f);
+				}
+			}
+			if (hovered)
+			{
+				RenderOutline(square[highlight], ColorOf(highlight), 1f);
+			}
+		}
+		else if (hovered)
+		{
+			// only the hovered container: a thick outline in its color (white unless one was picked)
+			RenderOutline(thick[highlight], ColorOf(highlight), 0.9f);
+		}
+	}
+
+	private int ColorOf(int i)
+	{
+		return (Colors != null && i < Colors.Length) ? Colors[i] : 0xFFFFFF;
+	}
+
+	private void RenderOutline(LoadedTexture texture, int rgb, float alpha, float z = 50f)
+	{
+		// pixel for pixel: at the texture's own size and a whole-pixel position, so it isn't resampled (resampling
+		// softens the ends of the pieces, and two pieces meeting end to end show a faint break)
+		api.Render.Render2DTexturePremultipliedAlpha(texture.TextureId, Math.Round(Bounds.renderX) - 4.0, Math.Round(Bounds.renderY) - 4.0, texture.Width, texture.Height, z, ContainerColors.Tint(rgb, alpha));
 	}
 
 	public override void Dispose()
@@ -141,10 +455,9 @@ public class GuiElementHighlightItemSlotGrid : GuiElementItemSlotGrid
 
 	private void DisposeTextures()
 	{
-		LoadedTexture[] array = textures;
-		for (int i = 0; i < array.Length; i++)
+		foreach (LoadedTexture texture in textures.Concat(thick).Concat(square).Concat(fills))
 		{
-			array[i].Dispose();
+			texture.Dispose();
 		}
 	}
 }

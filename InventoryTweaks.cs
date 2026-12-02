@@ -32,6 +32,12 @@ public static class InventoryTweaks
 		public bool ShiftWheelMoveOne = true;
 
 		public bool ShiftClickStorageTakesMatching = true;
+
+		/// <summary>The window opened by F takes in containers that come into reach.</summary>
+		public bool AutoAddContainers = false;
+
+		/// <summary>Containers without a picked color: different palette colors side by side, not their model's.</summary>
+		public bool DistinctColors = false;
 	}
 
 	public const string FileName = "inventoryorganizer.json";
@@ -39,6 +45,21 @@ public static class InventoryTweaks
 	private static ICoreClientAPI api;
 
 	private static Config config = new Config();
+
+	/// <summary>The settings in inventoryorganizer.json (the settings window changes them, then calls SaveSettings).</summary>
+	public static Config Settings => config;
+
+	public static void SaveSettings()
+	{
+		try
+		{
+			api?.StoreModConfig(config, FileName);
+		}
+		catch (Exception e)
+		{
+			api?.Logger.Warning("[inventoryorganizer] Could not save " + FileName + ": " + e.Message);
+		}
+	}
 
 	private static long tickListener;
 

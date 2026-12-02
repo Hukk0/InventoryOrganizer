@@ -25,9 +25,40 @@ public class GuiDialogMergedInventory : GuiDialogGeneric
 
 	private bool removeQueued;
 
+	private bool addQueued;
+
+	private float scanTimer;
+
+	/// <summary>Recompose the open merged window (after a settings change that shows differently).</summary>
+	public static void RecomposeOpen(ICoreClientAPI api)
+	{
+		foreach (GuiDialogMergedInventory open in api.OpenedGuis.OfType<GuiDialogMergedInventory>().ToList())
+		{
+			open.Compose();
+		}
+	}
+
 	public override void OnFinalizeFrame(float dt)
 	{
 		base.OnFinalizeFrame(dt);
+		// the window opened by F takes in containers that came into reach, every 0.5 s (off by default)
+		if (InventoryTweaks.Settings.AutoAddContainers && inventory.Live && !addQueued && (scanTimer += dt) >= 0.5f)
+		{
+			scanTimer = 0f;
+			if (Main.ChestsInReach(capi, inventory.Dismissed).Count > 0)
+			{
+				addQueued = true;
+				capi.Event.EnqueueMainThreadTask(delegate
+				{
+					addQueued = false;
+					// counted again right before: a closed window's AddRange would still open them on the server
+					if (IsOpened() && InventoryTweaks.Settings.AutoAddContainers)
+					{
+						inventory.AddRange(Main.ChestsInReach(capi, inventory.Dismissed));
+					}
+				}, "inventoryorganizer-addchests");
+			}
+		}
 		if (removeQueued || FindUnreachable().Length == 0)
 		{
 			return;
@@ -144,6 +175,16 @@ public class GuiDialogMergedInventory : GuiDialogGeneric
 		GuiElementHighlightItemSlotGrid guiElementHighlightItemSlotGrid = new GuiElementHighlightItemSlotGrid(capi, inventory, (object p) => InventorySync.SendPacket(capi, p), num, scrolledBounds.Inner, inventory.Boundaries);
 		GuiElementBlockList guiElementBlockList = new GuiElementBlockList(capi, scrolledBounds2.Inner, inventory);
 		guiElementBlockList.OnBlockHover += guiElementHighlightItemSlotGrid.SetHighlight;
+		partIds = inventory.Parts.Select(((InventoryBase inv, BlockPos pos) p) => p.inv.InventoryID).ToList();
+		ownColors = ContainerColors.Own(capi, partIds, inventory.PartIcons.Select(((ItemStack stack, BlockEntity entity) p) => ContainerColors.ModelColor(capi, p.stack, p.entity)).ToArray());
+		colors = ContainerColors.For(capi, partIds, ownColors);
+		guiElementHighlightItemSlotGrid.Colors = colors;
+		guiElementHighlightItemSlotGrid.ShowAll = ContainerColors.ShowAll(capi);
+		guiElementBlockList.Colors = colors;
+		guiElementBlockList.Visible = scrolledBounds2.Outer;
+		// the color strips sit left of the list, in the window frame
+		scrolledBounds2.ClipLeft = 18.0;
+		blockList = guiElementBlockList;
 		TitleBarAdditions.For(guiElementDialogTitleBar).Activate(capi, this);
 		composer.AddShadedDialogBG(ElementBounds.Fill).AddInteractiveElement(guiElementDialogTitleBar).BeginScroll(scrolledBounds2, "blockscroll")
 			.AddInteractiveElement(guiElementBlockList, "blocklist")
@@ -174,8 +215,17 @@ public class GuiDialogMergedInventory : GuiDialogGeneric
 		ctx.Fill();
 	}
 
+	private GuiElementBlockList blockList;
+
 	public override void OnMouseDown(MouseEvent args)
 	{
+		int strip = (!args.Handled && args.Button == EnumMouseButton.Left) ? (blockList?.StripAt(args.X, args.Y) ?? -1) : -1;
+		if (strip >= 0)
+		{
+			args.Handled = true;
+			OpenColorWheel(strip);
+			return;
+		}
 		if (!args.Handled && grip != null && grip.PointInside(args.X, args.Y))
 		{
 			ElementBounds b = SingleComposer.Bounds;
@@ -269,11 +319,78 @@ public class GuiDialogMergedInventory : GuiDialogGeneric
 		double bottom = Math.Min(capi.Input.MouseY + grabY, capi.Render.FrameHeight - 1);
 		float w = (float)Math.Max(right - b.renderX, GuiElement.scaled(GripSize));
 		float h = (float)Math.Max(bottom - b.renderY, GuiElement.scaled(GripSize));
-		capi.Render.RenderRectangle((float)b.renderX, (float)b.renderY, 900f, w, h, unchecked((int)0xB0FFFFFF));
+		// a few nested 1 px rectangles make a thicker frame
+		int thickness = Math.Max(2, (int)Math.Round(GuiElement.scaled(2.0)));
+		for (int k = 0; k < thickness; k++)
+		{
+			capi.Render.RenderRectangle((float)b.renderX + k, (float)b.renderY + k, 900f, w - 2 * k, h - 2 * k, unchecked((int)0xC0FFFFFF));
+		}
+	}
+
+	// Containers' InventoryIDs and colors, in the order of the window (the arrays are shared with the elements)
+	private System.Collections.Generic.List<string> partIds;
+
+	private int[] colors;
+
+	// each container's own color (from its model): the default, and what the reset button goes back to
+	private int[] ownColors;
+
+	private GuiDialogColorWheel colorWheel;
+
+	/// <summary>Opens the color wheel for a container, beside the window; changes show at once and are saved on close.</summary>
+	private void OpenColorWheel(int index)
+	{
+		if (index < 0 || index >= partIds.Count)
+		{
+			return;
+		}
+		string id = partIds[index];
+		colorWheel?.TryClose();
+		float scale = RuntimeEnv.GUIScale;
+		ElementBounds b = SingleComposer.Bounds;
+		double x = b.absX / scale - GuiDialogColorWheel.Width - 8.0;
+		if (x < 0.0)
+		{
+			x = (b.absX + b.OuterWidth) / scale + 8.0;
+		}
+		double y = Math.Max(0.0, b.absY / scale);
+		int own = ownColors[index];
+		colorWheel = new GuiDialogColorWheel(capi, colors[index], own, x, y, rgb => ShowColor(id, rgb), rgb =>
+		{
+			ContainerColors.Set(capi, id, rgb, own);
+			ShowColor(id, rgb);
+		});
+		colorWheel.TryOpen();
+	}
+
+	private void ShowColor(string id, int rgb)
+	{
+		int k = partIds?.IndexOf(id) ?? -1;
+		if (k >= 0 && k < colors.Length && colors[k] != rgb)
+		{
+			colors[k] = rgb;
+			// the "all outlines" lines depend on which neighbours share a color
+			if (ContainerColors.ShowAll(capi) && SingleComposer?.GetElement("slotgrid") is GuiElementHighlightItemSlotGrid grid)
+			{
+				grid.ComposeOutlines();
+			}
+		}
+	}
+
+	/// <summary>All outlines at once, or only the hovered container's.</summary>
+	public void ToggleOutlines()
+	{
+		bool all = !ContainerColors.ShowAll(capi);
+		ContainerColors.SetShowAll(capi, all);
+		if (SingleComposer?.GetElement("slotgrid") is GuiElementHighlightItemSlotGrid grid)
+		{
+			grid.ShowAll = all;
+		}
 	}
 
 	public override void OnGuiClosed()
 	{
+		colorWheel?.TryClose();
 		inventory.Close(capi.World.Player);
 		Dispose();
 	}

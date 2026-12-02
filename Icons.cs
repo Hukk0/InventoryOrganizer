@@ -80,12 +80,12 @@ public static class Icons
 		context.Antialias = Antialias.Best;
 	}
 
-	public static void MakeTexture(ref LoadedTexture texture, Action<Context> draw, int width, int height, bool white = true)
+	public static void MakeTexture(ref LoadedTexture texture, Action<Context> draw, int width, int height, bool white = true, bool sharp = false)
 	{
 		mainColor = (white ? GuiStyle.DialogDefaultTextColor : GuiStyle.ColorSchematic);
 		MakeContext(width, height, out Context context, out ImageSurface surface);
 		draw(context);
-		CompleteTexture(ref texture, context, surface);
+		CompleteTexture(ref texture, context, surface, sharp);
 	}
 
 	public static Pattern CopyFrom(ImageSurface surface, double x, double y)
@@ -99,9 +99,11 @@ public static class Icons
 		return surfacePattern;
 	}
 
-	public static void CompleteTexture(ref LoadedTexture texture, Context context, ImageSurface surface)
+	/// <param name="sharp">No smoothing when drawn: each texture pixel stays one whole screen pixel, even when the
+	/// texture lands a fraction of a pixel off (pixel-exact outlines would otherwise get soft, see-through edges).</param>
+	public static void CompleteTexture(ref LoadedTexture texture, Context context, ImageSurface surface, bool sharp = false)
 	{
-		api.Gui.LoadOrUpdateCairoTexture(surface, linearMag: true, ref texture);
+		api.Gui.LoadOrUpdateCairoTexture(surface, linearMag: !sharp, ref texture);
 		surface.Dispose();
 		context.Dispose();
 	}
@@ -261,6 +263,20 @@ public static class Icons
 		context.LineTo(116.0, 56.0);
 		context.LineTo(79.0, 0.0);
 		context.Fill();
+		pattern.Dispose();
+		context.Restore();
+	}
+
+	/// <summary>Container outlines: two overlapping frames.</summary>
+	public static void Outlines(Context context, double x, double y, double width, double height, double[] color)
+	{
+		context.Save();
+		Pattern pattern = SetupContext(context, x, y, width, height, color, 158.0, 158.0);
+		context.LineWidth = 18.0;
+		context.NewPath();
+		context.Rectangle(9.0, 9.0, 90.0, 90.0);
+		context.Rectangle(59.0, 59.0, 90.0, 90.0);
+		context.Stroke();
 		pattern.Dispose();
 		context.Restore();
 	}

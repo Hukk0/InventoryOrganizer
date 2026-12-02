@@ -36,6 +36,8 @@ public class Main : ModSystem
 		InventorySync.Setup(api);
 		Icons.Setup(api);
 		SlotLocks.Setup(api);
+		SlotTint.Setup(api);
+		BagOutlines.Setup(api);
 		InventoryTweaks.Setup(api);
 		GroundBags.Setup();
 		api.Input.RegisterHotKey("inventoryorganizer.openall", Lang.Get("inventoryorganizer:openall"), GlKeys.F);
@@ -128,5 +130,36 @@ public class Main : ModSystem
 			// (см. MergedInventory.IncludedInventory.ViewOnly).
 			chests.Add(blockEntity);
 		}
+	}
+
+	/// <summary>
+	/// Chests (typed containers) in reach that aren't open yet and aren't in <paramref name="skip"/>: the chest half of
+	/// OpenAll's walk, for the merged window that takes in what comes into reach.
+	/// </summary>
+	public static List<BlockEntityOpenableContainer> ChestsInReach(ICoreClientAPI api, HashSet<BlockPos> skip)
+	{
+		List<BlockEntityOpenableContainer> found = new List<BlockEntityOpenableContainer>();
+		IClientPlayer player = api.World.Player;
+		if (player?.Entity == null || player.WorldData.CurrentGameMode == EnumGameMode.Spectator)
+		{
+			return found;
+		}
+		float range = player.WorldData.PickingRange + Reach.OpenSlack;
+		Vec3d eyePos = Reach.EyePos(player);
+		int r = (int)Math.Ceiling(range) + 1;
+		int dim = player.Entity.Pos.Dimension;
+		BlockPos min = new BlockPos((int)Math.Floor(eyePos.X) - r, (int)Math.Floor(eyePos.Y) - r, (int)Math.Floor(eyePos.Z) - r, dim);
+		BlockPos max = new BlockPos((int)Math.Floor(eyePos.X) + r, (int)Math.Floor(eyePos.Y) + r, (int)Math.Floor(eyePos.Z) + r, dim);
+		IBlockAccessor accessor = api.World.BlockAccessor;
+		BlockPos pos = new BlockPos(dim);
+		accessor.WalkBlocks(min, max, (Block b, int x, int y, int z) =>
+		{
+			pos.Set(x, y, z);
+			if (accessor.GetBlockEntity(pos) is BlockEntityGenericTypedContainer chest && !chest.Inventory.HasOpened(player) && !skip.Contains(pos) && Reach.DistanceTo(api, pos) <= range)
+			{
+				found.Add(chest);
+			}
+		});
+		return found;
 	}
 }
