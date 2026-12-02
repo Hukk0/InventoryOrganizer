@@ -26,4 +26,6 @@ Pull requests are welcome. Please keep changes focused, and say which game versi
 - Based on [Chest Organizer](https://github.com/kathanon/VintageStory-ChestOrganizer) by kathanon (BSD 2-Clause).
 - Inventory tweaks inspired by Xandus Inventory Tweaks by Xandu.
 
-License: BSD 2-Clause, see [LICENSE](LICENSE).
+## License
+
+You may use, modify and share this mod and modified versions of it (with friends, on your server, in your own repository), as long as the license is kept and modified versions say they are modified. Uploading it or a modified version to the Vintage Story Mod DB needs my permission first. Parts taken from Chest Organizer stay under BSD 2-Clause. Full text: [LICENSE](LICENSE).

@@ -1,7 +1,39 @@
+Inventory Organizer License
+
+Copyright (c) 2026, Hukko. All rights reserved, except as granted below.
+
+You may, free of charge:
+
+1. Use the mod.
+2. Read, build and modify the source code.
+3. Fork this repository and submit pull requests.
+4. Share the mod and modified versions of it with others (for example with
+   friends, on your own server, or in your own Git repository).
+
+Conditions:
+
+a. Uploading the mod or any modified version of it to the Vintage Story Mod DB
+   (mods.vintagestory.at) requires prior written permission from Hukko.
+b. Keep this license and the copyright notices below in every copy, modified or
+   not.
+c. A modified version must say clearly that it is modified and is not the
+   official Inventory Organizer.
+d. By submitting a pull request or other contribution to this repository, you
+   agree that it may be used under this license.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY CLAIM, DAMAGES OR
+OTHER LIABILITY ARISING FROM THE USE OF THE SOFTWARE.
+
+-------------------------------------------------------------------------------
+
+Parts of this mod are based on Chest Organizer by kathanon
+(https://github.com/kathanon/VintageStory-ChestOrganizer). Those parts remain
+under their original license:
+
 BSD 2-Clause License
 
-Copyright (c) kathanon (Chest Organizer, the original mod this one is based on)
-Copyright (c) 2026, Hukko (Inventory Organizer)
+Copyright (c) kathanon
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are met:
