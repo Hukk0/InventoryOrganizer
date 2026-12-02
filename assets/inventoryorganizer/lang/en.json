@@ -35,5 +35,10 @@
   "setting-autoadd": "Add containers that come into reach",
   "setting-autoadd-hover": "The window opened with F takes in chests you walk up to. A chest you closed or detached from the window is not added again.",
   "setting-distinctcolors": "Different colors side by side",
-  "setting-distinctcolors-hover": "Containers without a picked color get different colors from the palette instead of the color of their model."
+  "setting-distinctcolors-hover": "Containers without a picked color get different colors from the palette instead of the color of their model.",
+  "setting-keephandfull": "Keep the stack in hand full",
+  "setting-keephandfull-hover": "Whenever the stack in the selected hotbar slot is short, it is topped up with the same item: from the hotbar first, then the backpack, then open chests. Also after throwing or dropping it, and with windows open.",
+  "settings-colors": "Container colors",
+  "setting-colors": "Show container colors",
+  "setting-colors-hover": "The outline icon in the inventory and merged window, the color strips in the merged list and the outlines and slot tint when hovering a bag or a container. Off: none of them."
 }

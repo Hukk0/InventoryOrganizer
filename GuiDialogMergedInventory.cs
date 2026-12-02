@@ -16,6 +16,12 @@ public class GuiDialogMergedInventory : GuiDialogGeneric
 
 	public override double DrawOrder => 0.21;
 
+	/// <summary>
+	/// The depth this window takes before the next one is drawn over it: the block list draws a dragged block and the
+	/// color strips above its icons (up to 250), past the default 150, which put them over a window opened on top.
+	/// </summary>
+	public override float ZSize => 300f;
+
 	public GuiDialogMergedInventory(string title, MergedInventory inventory, ICoreClientAPI capi)
 		: base(title, capi)
 	{
@@ -176,11 +182,18 @@ public class GuiDialogMergedInventory : GuiDialogGeneric
 		GuiElementBlockList guiElementBlockList = new GuiElementBlockList(capi, scrolledBounds2.Inner, inventory);
 		guiElementBlockList.OnBlockHover += guiElementHighlightItemSlotGrid.SetHighlight;
 		partIds = inventory.Parts.Select(((InventoryBase inv, BlockPos pos) p) => p.inv.InventoryID).ToList();
-		ownColors = ContainerColors.Own(capi, partIds, inventory.PartIcons.Select(((ItemStack stack, BlockEntity entity) p) => ContainerColors.ModelColor(capi, p.stack, p.entity)).ToArray());
+		// a container's model color is worked out once per window (not again on every resize step)
+		int[] model = inventory.PartIcons.Select(((ItemStack stack, BlockEntity entity) p, int i) => modelColors.TryGetValue(partIds[i], out int known) ? known : (modelColors[partIds[i]] = ContainerColors.ModelColor(capi, p.stack, p.entity))).ToArray();
+		ownColors = ContainerColors.Own(capi, partIds, model);
 		colors = ContainerColors.For(capi, partIds, ownColors);
 		guiElementHighlightItemSlotGrid.Colors = colors;
 		guiElementHighlightItemSlotGrid.ShowAll = ContainerColors.ShowAll(capi);
-		guiElementBlockList.Colors = colors;
+		// no strips with the colors off
+		guiElementBlockList.Colors = ContainerColors.Enabled ? colors : null;
+		if (!ContainerColors.Enabled)
+		{
+			colorWheel?.TryClose();
+		}
 		guiElementBlockList.Visible = scrolledBounds2.Outer;
 		// the color strips sit left of the list, in the window frame
 		scrolledBounds2.ClipLeft = 18.0;
@@ -219,6 +232,14 @@ public class GuiDialogMergedInventory : GuiDialogGeneric
 
 	public override void OnMouseDown(MouseEvent args)
 	{
+		// middle button on a container in the list: lock or unlock all of its slots
+		int part = (!args.Handled && args.Button == EnumMouseButton.Middle) ? (blockList?.Hovered ?? -1) : -1;
+		if (part >= 0 && part < inventory.PartsCount)
+		{
+			args.Handled = true;
+			SlotLocks.ToggleAll(inventory.Parts.ElementAt(part).inv);
+			return;
+		}
 		int strip = (!args.Handled && args.Button == EnumMouseButton.Left) ? (blockList?.StripAt(args.X, args.Y) ?? -1) : -1;
 		if (strip >= 0)
 		{
@@ -329,6 +350,8 @@ public class GuiDialogMergedInventory : GuiDialogGeneric
 
 	// Containers' InventoryIDs and colors, in the order of the window (the arrays are shared with the elements)
 	private System.Collections.Generic.List<string> partIds;
+
+	private readonly System.Collections.Generic.Dictionary<string, int> modelColors = new System.Collections.Generic.Dictionary<string, int>();
 
 	private int[] colors;
 

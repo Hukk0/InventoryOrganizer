@@ -35,5 +35,10 @@
   "setting-autoadd": "Lägg till behållare inom räckhåll",
   "setting-autoadd-hover": "Fönstret som öppnas med F tar med kistor du går fram till. En kista du stängt eller kopplat loss från fönstret läggs inte till igen.",
   "setting-distinctcolors": "Olika färger bredvid varandra",
-  "setting-distinctcolors-hover": "Behållare utan vald färg får olika färger från paletten i stället för färgen på sin modell."
+  "setting-distinctcolors-hover": "Behållare utan vald färg får olika färger från paletten i stället för färgen på sin modell.",
+  "setting-keephandfull": "Håll högen i handen full",
+  "setting-keephandfull-hover": "Så fort högen i den valda snabbplatsen inte är full fylls den på med samma föremål: först från snabbplatserna, sedan ryggsäcken, sedan öppna kistor. Även efter att du kastat eller släppt den, och med fönster öppna.",
+  "settings-colors": "Förvaringsfärger",
+  "setting-colors": "Visa förvaringsfärger",
+  "setting-colors-hover": "Konturikonen i förrådet och det sammanslagna fönstret, färgremsorna i listan i det sammanslagna fönstret samt konturer och platsfärg när du håller över en väska eller en förvaring. Av: inget av detta."
 }

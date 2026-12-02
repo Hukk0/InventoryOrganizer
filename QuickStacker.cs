@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
+using Vintagestory.API.Config;
 
 /// <summary>
 /// Перенос между окном (сундук или объединённое окно) и хотбаром/рюкзаком игрока, как в Terraria.
@@ -107,11 +108,15 @@ public static class QuickStacker
 		{
 			return;
 		}
+		// a container's empty locked slots stay empty, except for an item that container already holds (its locked
+		// stacks may always be topped up)
+		List<ItemSlot> lockedEmpty = targets.SelectMany(inv => inv).Where(s => s != null && s.Empty && SlotLocks.IsLocked(s)).ToList();
+		List<ItemSlot> Skip(ItemStack stack) => lockedEmpty.Where(s => !s.Inventory.Any(o => o != null && !o.Empty && o.Itemstack.Equals(api.World, stack, GlobalConstants.IgnoredStackAttributes))).ToList();
 		foreach (ItemSlot slot in PlayerSlots(manager))
 		{
 			if (!slot.Empty && !SlotLocks.IsLocked(slot) && (all || codes.Contains(slot.Itemstack.Collectible.Code)))
 			{
-				Transfer(api, slot, targets, new List<ItemSlot>());
+				Transfer(api, slot, targets, Skip(slot.Itemstack));
 			}
 		}
 	}
@@ -139,7 +144,7 @@ public static class QuickStacker
 		{
 			foreach (ItemSlot slot in chest.ToList())
 			{
-				if (slot != null && !slot.Empty)
+				if (slot != null && !slot.Empty && !SlotLocks.IsLocked(slot))
 				{
 					Transfer(api, slot, targets, new List<ItemSlot>(skip));
 				}
@@ -153,7 +158,7 @@ public static class QuickStacker
 		IPlayerInventoryManager manager = player.InventoryManager;
 		List<ItemSlot> sources = Containers(api, inventory, put: false)
 			.SelectMany(inv => inv)
-			.Where(slot => slot != null)
+			.Where(slot => slot != null && !SlotLocks.IsLocked(slot))
 			.ToList();
 		foreach (ItemSlot target in PlayerSlots(manager))
 		{

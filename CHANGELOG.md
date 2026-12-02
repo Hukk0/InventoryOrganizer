@@ -1,0 +1,41 @@
+# Changelog
+
+## 2.0.0
+
+- The merged window can be resized by dragging its bottom right corner. Its size and position are remembered.
+- Container colors: every container in the merged window has its own color, by default the color of its model. The container under the mouse gets an outline in its color, and its slots are tinted (under the items, so they keep their colors).
+- A new button in the title bar of the merged window shows the outlines of all containers at once.
+- Click the color strip next to a container in the list on the left to pick its color: palette, color wheel, brightness, hex code, or back to the container's own color.
+- Bag outlines in the player inventory: each bag's slots in the bag's color, shown for the bag under the mouse or for all bags at once (new button in the title bar).
+- Settings window, opened from the window menu (☰) of the player inventory and of the merged window. All inventory tweaks can be switched on and off there, no need to edit the config file anymore.
+- New setting: the window opened with F takes in containers that come into reach (off by default).
+- New setting: containers without a picked color get different palette colors side by side instead of the color of their model.
+- New setting: turn off container colors completely (no outline button, no color strips, no outlines or slot tint).
+- New tweak: keep the stack in hand full (off by default). The stack in the selected hotbar slot is topped up with the same item from the hotbar, then the backpack, then open containers, also with windows open.
+- Slots of containers can now be locked with a middle click too, in the container's own window and in the merged window. Locked container slots are not sorted, Restock does not take from them, and Quick stack does not put new items into them, unless that container already holds the same item.
+- Middle click on a bag in its slot next to the hotbar locks or unlocks all of the bag's slots.
+- Middle click on a container in the list of the merged window locks or unlocks all of its slots.
+- The merged window opens and resizes much faster with many containers and slots.
+- Translations for all languages supported by the game.
+
+## 1.0.4
+
+- Fixed a crash on game version 1.23 when closing the search bar.
+
+## 1.0.3
+
+- Added support for game version 1.23.
+
+## 1.0.2
+
+- Fixed rare cases where the search bar was displayed incorrectly.
+
+## 1.0.1
+
+- Shift+Wheel down over your own slot now also takes the same item from your inventory: over a hotbar slot from the hotbar, then the backpack, then open containers; over a backpack slot from the backpack, then the hotbar, then open containers. Locked slots are skipped.
+- Shift+Wheel now works over the hotbar too (before, the hotbar only switched the active slot).
+- Creative mode: middle click copies stacks again, as in vanilla; on a locked slot it removes the lock.
+
+## 1.0.0
+
+- Initial release.

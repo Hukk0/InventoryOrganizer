@@ -69,6 +69,9 @@ public static class ContainerColors
 		Save(capi, map);
 	}
 
+	/// <summary>The color feature is on (the "Container colors" setting).</summary>
+	public static bool Enabled => InventoryTweaks.Settings?.Colors ?? true;
+
 	/// <summary>Color when nothing better is known.</summary>
 	public const int Default = 0xFFFFFF;
 

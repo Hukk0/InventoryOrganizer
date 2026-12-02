@@ -44,6 +44,11 @@ public static class BagOutlines
 	[HarmonyPatch(typeof(GuiElementItemSlotGridBase), "RenderInteractiveElements")]
 	public static void Render(GuiElementItemSlotGridBase __instance)
 	{
+		if (api?.World?.Player != null && !ContainerColors.Enabled && !(__instance is GuiElementHighlightItemSlotGrid))
+		{
+			SlotTint.Set(__instance, null);
+			return;
+		}
 		if (api?.World?.Player == null || __instance.SlotBounds == null || __instance is GuiElementHighlightItemSlotGrid)
 		{
 			return;

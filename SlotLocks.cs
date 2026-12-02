@@ -12,11 +12,13 @@ using Vintagestory.API.Config;
 using Vintagestory.API.Datastructures;
 
 /// <summary>
-/// Закреплённые слоты, как избранное в Terraria: клик колёсиком по слоту хотбара или рюкзака.
-/// Закрепляется сам слот (по номеру), а не предмет: «Быстро сложить» его не трогает,
-/// сортировка рюкзака не двигает, «Забрать всё» не кладёт в него новые предметы
+/// Закреплённые слоты, как избранное в Terraria: клик колёсиком по слоту хотбара, рюкзака или хранилища (в его
+/// окне или в объединённом). Колёсиком по сумке в слоте у хотбара — все слоты этой сумки, по хранилищу в списке
+/// объединённого окна — все его слоты (закрепляет все, если хоть один не закреплён, иначе снимает).
+/// Закрепляется сам слот (по номеру), а не предмет: «Быстро сложить» его не трогает и не кладёт в пустой,
+/// сортировка не двигает, «Забрать всё» не берёт из него и не кладёт в него новые предметы
 /// (докладывать в уже лежащую там стопку можно — так пополняются стрелы, факелы и т.п.).
-/// Хранится на клиенте в ModConfig, общий для всех миров.
+/// Хранится на клиенте в ModConfig: слоты игрока общие для всех миров, слоты хранилищ — по миру.
 /// </summary>
 [HarmonyPatch]
 public static class SlotLocks
@@ -78,7 +80,7 @@ public static class SlotLocks
 		api = null;
 	}
 
-	/// <summary>Можно ли закрепить слот: хотбар и рюкзак игрока, кроме левой руки и слотов под сумки.</summary>
+	/// <summary>Можно ли закрепить слот: хотбар и рюкзак игрока (кроме левой руки и слотов под сумки) и слоты хранилищ.</summary>
 	public static bool Lockable(ItemSlot slot)
 	{
 		return Key(slot) != null;
@@ -92,22 +94,43 @@ public static class SlotLocks
 
 	private static string Key(ItemSlot slot)
 	{
-		if (slot == null || slot is ItemSlotOffhand || slot is ItemSlotBackpack)
+		if (slot == null || slot is ItemSlotOffhand || slot is ItemSlotBackpack || api?.World?.Player?.InventoryManager == null)
 		{
 			return null;
 		}
-		if (!(slot.Inventory is InventoryBasePlayer inv) || api?.World?.Player?.InventoryManager == null)
+		if (slot.Inventory is InventoryBasePlayer inv)
 		{
-			return null;
+			string name = inv.ClassName;
+			// только свои хотбар и рюкзак
+			if ((name != "hotbar" && name != "backpack") || api.World.Player.InventoryManager.GetOwnInventory(name) != inv)
+			{
+				return null;
+			}
+			int id = inv.GetSlotId(slot);
+			return id < 0 ? null : name + ":" + id;
 		}
-		string name = inv.ClassName;
-		// только свои хотбар и рюкзак
-		if ((name != "hotbar" && name != "backpack") || api.World.Player.InventoryManager.GetOwnInventory(name) != inv)
+		// a container's slot (in its own window or in the merged one): by the container's InventoryID, in this world
+		if (slot.Inventory is InventoryBase container && !(container is MergedInventory) && !string.IsNullOrEmpty(container.InventoryID))
 		{
-			return null;
+			int id = container.GetSlotId(slot);
+			return id < 0 ? null : "world/" + api.World.SavegameIdentifier + "/" + container.InventoryID + ":" + id;
 		}
-		int id = inv.GetSlotId(slot);
-		return id < 0 ? null : name + ":" + id;
+		return null;
+	}
+
+	private static void Save()
+	{
+		api.Gui.PlaySound("toggleswitch");
+		try
+		{
+			List<string> list = new List<string>(locked);
+			list.Sort(StringComparer.Ordinal);
+			api.StoreModConfig(new Config { Locked = list }, FileName);
+		}
+		catch (Exception e)
+		{
+			api.Logger.Warning("[inventoryorganizer] Could not save " + FileName + ": " + e.Message);
+		}
 	}
 
 	private static void Toggle(ItemSlot slot)
@@ -121,17 +144,69 @@ public static class SlotLocks
 		{
 			locked.Add(key);
 		}
-		api.Gui.PlaySound("toggleswitch");
-		try
+		Save();
+	}
+
+	/// <summary>
+	/// All these slots at once (a bag's, a container's): locks them all if any isn't locked yet, else unlocks them.
+	/// In creative only unlocks (the middle button copies a stack there). False when none of them can be locked.
+	/// </summary>
+	public static bool ToggleAll(IEnumerable<ItemSlot> slots)
+	{
+		if (api == null)
 		{
-			List<string> list = new List<string>(locked);
-			list.Sort(StringComparer.Ordinal);
-			api.StoreModConfig(new Config { Locked = list }, FileName);
+			return false;
 		}
-		catch (Exception e)
+		List<string> keys = new List<string>();
+		foreach (ItemSlot slot in slots)
 		{
-			api.Logger.Warning("[inventoryorganizer] Could not save " + FileName + ": " + e.Message);
+			string key = Key(slot);
+			if (key != null)
+			{
+				keys.Add(key);
+			}
 		}
+		if (keys.Count == 0)
+		{
+			return false;
+		}
+		bool lockAll = keys.Exists(k => !locked.Contains(k));
+		if (lockAll && api.World?.Player?.WorldData?.CurrentGameMode == EnumGameMode.Creative)
+		{
+			return false;
+		}
+		foreach (string key in keys)
+		{
+			if (lockAll)
+			{
+				locked.Add(key);
+			}
+			else
+			{
+				locked.Remove(key);
+			}
+		}
+		Save();
+		return true;
+	}
+
+	/// <summary>The slots of the bag in this bag slot of the player's own backpack inventory; null if it isn't one.</summary>
+	private static List<ItemSlot> BagContents(ItemSlot bagSlot)
+	{
+		if (!(bagSlot is ItemSlotBackpack) || bagSlot.Empty || !(bagSlot.Inventory is InventoryBasePlayer inv) || api.World.Player.InventoryManager.GetOwnInventory("backpack") != inv)
+		{
+			return null;
+		}
+		int bag = inv.GetSlotId(bagSlot);
+		List<ItemSlot> slots = new List<ItemSlot>();
+		foreach (ItemSlot slot in inv)
+		{
+			if (slot is ItemSlotBagContent content && content.BagIndex == bag)
+			{
+				slots.Add(slot);
+			}
+		}
+		return slots;
 	}
 
 	/// <summary>
@@ -148,6 +223,12 @@ public static class SlotLocks
 			return true;
 		}
 		ItemSlot slot = ___inventory?[slotId];
+		// a bag in its slot by the hotbar: all of the bag's slots at once
+		List<ItemSlot> bag = BagContents(slot);
+		if (bag != null)
+		{
+			return !ToggleAll(bag);
+		}
 		if (!Lockable(slot))
 		{
 			return true;

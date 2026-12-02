@@ -57,14 +57,12 @@ public class GuiElementHighlightItemSlotGrid : GuiElementItemSlotGrid
 	public void ComposeOutlines()
 	{
 		DisposeTextures();
-		int width = (int)Bounds.InnerWidth + 8;
-		int height = (int)Bounds.InnerHeight + 8;
 		int start = 0;
 		int nRendered = 0;
 		int num = boundaries.Length;
 		// each container's first and last slot among the shown ones (search hides some)
-		int[] firstShown = new int[num];
-		int[] lastShown = new int[num];
+		firstShown = new int[num];
+		lastShown = new int[num];
 		for (int i = 0; i < num; i++)
 		{
 			int next = ((i < num - 1) ? boundaries[i + 1] : inventory.Count);
@@ -87,7 +85,6 @@ public class GuiElementHighlightItemSlotGrid : GuiElementItemSlotGrid
 		// which container each shown slot belongs to
 		int shown = Math.Min(nRendered, SlotBounds.Length);
 		int[] owner = new int[shown];
-		slotOwner = owner;
 		for (int i = 0; i < num; i++)
 		{
 			for (int k = firstShown[i]; k >= 0 && k <= lastShown[i] && k < shown; k++)
@@ -95,15 +92,69 @@ public class GuiElementHighlightItemSlotGrid : GuiElementItemSlotGrid
 				owner[k] = i;
 			}
 		}
-		for (int i = 0; i < num; i++)
+		slotOwner = owner;
+		// the textures are drawn when first shown, each only as tall as its container's rows: with many containers
+		// and slots, whole-grid textures for every container (three each) took hundreds of MB and froze the game on
+		// opening and on every step of a resize
+		built = new bool[3, num];
+	}
+
+	private bool[,] built = new bool[3, 0];
+
+	private int[] firstShown = new int[0];
+
+	private int[] lastShown = new int[0];
+
+	/// <summary>Per container: where its textures start (pixels below the grid's top, as drawn).</summary>
+	private int[] tops = new int[0];
+
+	private const int Edges = 0, Thick = 1, Square = 2;
+
+	/// <summary>The container's texture of that kind, drawn now if it hasn't been yet.</summary>
+	private LoadedTexture Texture(int kind, int i)
+	{
+		LoadedTexture[] set = (kind == Edges) ? textures : ((kind == Thick) ? thick : square);
+		if (i < 0 || i >= set.Length || i >= built.GetLength(1) || SlotBounds.Length == 0)
 		{
-			int container = i;
+			return null;
+		}
+		if (!built[kind, i])
+		{
+			built[kind, i] = true;
 			int a = firstShown[i];
 			int b = lastShown[i];
-			Icons.MakeTexture(ref textures[i], ctx => DrawEdges(ctx, container, a, b, owner), width, height, sharp: true);
-			Icons.MakeTexture(ref thick[i], ctx => DrawOutline(ctx, a, b, wide: true), width, height);
-			Icons.MakeTexture(ref square[i], ctx => DrawSquare(ctx, container, a, b, owner), width, height, sharp: true);
+			int[] owner = slotOwner;
+			if (a < 0 || owner == null)
+			{
+				return set[i];
+			}
+			if (tops.Length != set.Length)
+			{
+				tops = new int[set.Length];
+			}
+			ElementBounds first = SlotBounds[0];
+			double stepY = first.fixedHeight + unscaledSlotPadding;
+			double Px(double v) => Math.Round(GuiElement.scaled(v)) + 4.0;
+			// its rows, with room for the line in the gap above and below
+			int top = Math.Max(0, (int)Px(first.fixedY + a / cols * stepY - unscaledSlotPadding) - 8);
+			int bottom = Math.Min((int)Bounds.InnerHeight + 8, (int)Px(first.fixedY + (b / cols + 1) * stepY) + 8);
+			tops[i] = top;
+			int width = (int)Bounds.InnerWidth + 8;
+			int height = Math.Max(1, bottom - top);
+			int container = i;
+			Action<Context> draw = kind switch
+			{
+				Edges => ctx => DrawEdges(ctx, container, a, b, owner),
+				Thick => ctx => DrawOutline(ctx, a, b, wide: true),
+				_ => ctx => DrawSquare(ctx, container, a, b, owner),
+			};
+			Icons.MakeTexture(ref set[i], ctx =>
+			{
+				ctx.Translate(0.0, -top);
+				draw(ctx);
+			}, width, height, sharp: kind != Thick);
 		}
+		return set[i];
 	}
 
 	/// <summary>
@@ -399,6 +450,12 @@ public class GuiElementHighlightItemSlotGrid : GuiElementItemSlotGrid
 	public override void RenderInteractiveElements(float deltaTime)
 	{
 		// a single container in the merged window gets its outline and tint too, the same as several
+		if (!ContainerColors.Enabled)
+		{
+			SlotTint.Set(this, null);
+			base.RenderInteractiveElements(deltaTime);
+			return;
+		}
 		bool hovered = highlight >= 0 && highlight < boundaries.Length;
 		// slot tint: shows whose slot is whose; the hovered container's stays, the others fade. SlotTint draws it
 		// right after each slot's background, under the item, so the items keep their colors
@@ -420,18 +477,18 @@ public class GuiElementHighlightItemSlotGrid : GuiElementItemSlotGrid
 			{
 				if (i != highlight)
 				{
-					RenderOutline(textures[i], ColorOf(i), hovered ? 0.35f : 1f);
+					RenderOutline(Edges, i, ColorOf(i), hovered ? 0.35f : 1f);
 				}
 			}
 			if (hovered)
 			{
-				RenderOutline(square[highlight], ColorOf(highlight), 1f);
+				RenderOutline(Square, highlight, ColorOf(highlight), 1f);
 			}
 		}
 		else if (hovered)
 		{
 			// only the hovered container: a thick outline in its color (white unless one was picked)
-			RenderOutline(thick[highlight], ColorOf(highlight), 0.9f);
+			RenderOutline(Thick, highlight, ColorOf(highlight), 0.9f);
 		}
 	}
 
@@ -440,11 +497,16 @@ public class GuiElementHighlightItemSlotGrid : GuiElementItemSlotGrid
 		return (Colors != null && i < Colors.Length) ? Colors[i] : 0xFFFFFF;
 	}
 
-	private void RenderOutline(LoadedTexture texture, int rgb, float alpha, float z = 50f)
+	private void RenderOutline(int kind, int i, int rgb, float alpha, float z = 50f)
 	{
+		LoadedTexture texture = Texture(kind, i);
+		if (texture == null || texture.TextureId == 0)
+		{
+			return;
+		}
 		// pixel for pixel: at the texture's own size and a whole-pixel position, so it isn't resampled (resampling
 		// softens the ends of the pieces, and two pieces meeting end to end show a faint break)
-		api.Render.Render2DTexturePremultipliedAlpha(texture.TextureId, Math.Round(Bounds.renderX) - 4.0, Math.Round(Bounds.renderY) - 4.0, texture.Width, texture.Height, z, ContainerColors.Tint(rgb, alpha));
+		api.Render.Render2DTexturePremultipliedAlpha(texture.TextureId, Math.Round(Bounds.renderX) - 4.0, Math.Round(Bounds.renderY) - 4.0 + tops[i], texture.Width, texture.Height, z, ContainerColors.Tint(rgb, alpha));
 	}
 
 	public override void Dispose()

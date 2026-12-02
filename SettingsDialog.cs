@@ -32,10 +32,10 @@ public class GuiDialogOrganizerSettings : GuiDialog
 
 	public override double DrawOrder => 0.22;
 
-	private GuiDialogOrganizerSettings(ICoreClientAPI capi)
+	private GuiDialogOrganizerSettings(ICoreClientAPI capi, ElementBounds opener)
 		: base(capi)
 	{
-		Compose();
+		Compose(opener);
 	}
 
 	/// <summary>Adds "Inventory Organizer settings" to this title bar's window menu (under Fixed / Movable).</summary>
@@ -60,7 +60,7 @@ public class GuiDialogOrganizerSettings : GuiDialog
 				}
 				// the menu shows the window's place mode as selected: keep it
 				menu.SetSelectedIndex(bar.Movable ? 1 : 0);
-				api.Event.EnqueueMainThreadTask(() => Open(api), MenuValue);
+				api.Event.EnqueueMainThreadTask(() => Open(api, bar.Bounds), MenuValue);
 			};
 		}
 		catch (Exception e)
@@ -69,15 +69,74 @@ public class GuiDialogOrganizerSettings : GuiDialog
 		}
 	}
 
-	public static void Open(ICoreClientAPI api)
+	/// <param name="opener">The title bar of the window it was opened from: it opens beside that window where there is room.</param>
+	public static void Open(ICoreClientAPI api, ElementBounds opener = null)
 	{
 		if (instance != null && instance.IsOpened())
 		{
 			instance.TryClose();
 			return;
 		}
-		instance = new GuiDialogOrganizerSettings(api);
+		instance = new GuiDialogOrganizerSettings(api, opener);
 		instance.TryOpen();
+	}
+
+	/// <summary>
+	/// Where to open (unscaled, from the top left), right of the window, else left of it, at its
+	/// top; the first of those that is on screen and covers no other open window, else the first on screen, else null
+	/// (centered).
+	/// </summary>
+	private (double x, double y)? Place(ElementBounds opener, double width, double height)
+	{
+		if (opener == null || opener.absX == 0.0 && opener.absY == 0.0 && opener.OuterWidth == 0.0)
+		{
+			return null;
+		}
+		double scale = RuntimeEnv.GUIScale;
+		double screenW = capi.Render.FrameWidth / scale;
+		double screenH = capi.Render.FrameHeight / scale;
+		double left = opener.absX / scale;
+		double right = (opener.absX + opener.OuterWidth) / scale;
+		double y = Math.Clamp(opener.absY / scale, 0.0, Math.Max(0.0, screenH - height));
+		List<(double x, double y)> spots = new List<(double, double)>
+		{
+			(right + 8.0, y),
+			(left - width - 8.0, y),
+		};
+		List<ElementBounds> others = new List<ElementBounds>();
+		foreach (GuiDialog dialog in capi.Gui.OpenedGuis)
+		{
+			if (dialog == this || dialog.DialogType != EnumDialogType.Dialog)
+			{
+				continue;
+			}
+			foreach (KeyValuePair<string, GuiComposer> composer in dialog.Composers)
+			{
+				if (composer.Value?.Bounds != null)
+				{
+					others.Add(composer.Value.Bounds);
+				}
+			}
+		}
+		bool OnScreen((double x, double y) p) => p.x >= 0.0 && p.x + width <= screenW;
+		bool Free((double x, double y) p) => !others.Any(b =>
+			p.x * scale < b.absX + b.OuterWidth && (p.x + width) * scale > b.absX &&
+			p.y * scale < b.absY + b.OuterHeight && (p.y + height) * scale > b.absY);
+		foreach ((double x, double y) p in spots)
+		{
+			if (OnScreen(p) && Free(p))
+			{
+				return p;
+			}
+		}
+		foreach ((double x, double y) p in spots)
+		{
+			if (OnScreen(p))
+			{
+				return p;
+			}
+		}
+		return null;
 	}
 
 	private List<(string header, Row[] rows)> Sections()
@@ -88,6 +147,7 @@ public class GuiDialogOrganizerSettings : GuiDialog
 			("settings-tweaks", new[]
 			{
 				new Row { Key = "refillhand", Get = () => c.RefillHand, Set = v => c.RefillHand = v },
+				new Row { Key = "keephandfull", Get = () => c.KeepHandFull, Set = v => c.KeepHandFull = v },
 				new Row { Key = "replacetools", Get = () => c.ReplaceBrokenTools, Set = v => c.ReplaceBrokenTools = v },
 				new Row { Key = "ctrlclick", Get = () => c.CtrlClickMoveAll, Set = v => c.CtrlClickMoveAll = v },
 				new Row { Key = "shiftwheel", Get = () => c.ShiftWheelMoveOne, Set = v => c.ShiftWheelMoveOne = v },
@@ -96,6 +156,15 @@ public class GuiDialogOrganizerSettings : GuiDialog
 			("settings-merged", new[]
 			{
 				new Row { Key = "autoadd", Get = () => c.AutoAddContainers, Set = v => c.AutoAddContainers = v },
+			}),
+			("settings-colors", new[]
+			{
+				new Row { Key = "colors", Get = () => c.Colors, Set = v =>
+				{
+					c.Colors = v;
+					GuiDialogMergedInventory.RecomposeOpen(capi);
+					RecomposeInventory();
+				} },
 				new Row { Key = "distinctcolors", Get = () => c.DistinctColors, Set = v =>
 				{
 					c.DistinctColors = v;
@@ -105,31 +174,63 @@ public class GuiDialogOrganizerSettings : GuiDialog
 		};
 	}
 
-	private void Compose()
+	/// <summary>The open player inventory again, so its title bar gets or loses the outline icon.</summary>
+	private void RecomposeInventory()
+	{
+		foreach (GuiDialog dialog in capi.Gui.OpenedGuis)
+		{
+			if (dialog.GetType().Name == "GuiDialogInventory")
+			{
+				try
+				{
+					AccessTools.Method(dialog.GetType(), "ComposeGui", new[] { typeof(bool) })?.Invoke(dialog, new object[] { false });
+				}
+				catch (Exception e)
+				{
+					capi.Logger.Warning("[inventoryorganizer] Could not recompose the inventory: " + e.Message);
+				}
+			}
+		}
+	}
+
+	private void Compose(ElementBounds opener)
 	{
 		List<(string header, Row[] rows)> sections = Sections();
 		CairoFont label = CairoFont.WhiteSmallText();
 		CairoFont header = CairoFont.WhiteSmallishText().WithWeight(Cairo.FontWeight.Bold);
 		header.Color[3] = 0.6;
 		const double SwitchSize = 26.0;
-		const double RowHeight = 32.0;
+		const double RowHeight = 30.0;
+		const double HeaderHeight = 30.0;
+		const double SectionGap = 2.0;
+		const double TopGap = 4.0;
 		const double Gap = 15.0;
 		double labelWidth = sections.SelectMany(s => s.rows).Max(r => label.GetTextExtents(Lang.Get("inventoryorganizer:setting-" + r.Key)).Width) / RuntimeEnv.GUIScale + 10.0;
 		double headerWidth = sections.Max(s => header.GetTextExtents(Lang.Get("inventoryorganizer:" + s.header)).Width) / RuntimeEnv.GUIScale + 10.0;
 		double width = Math.Max(labelWidth + Gap + SwitchSize, headerWidth);
 		ElementBounds bg = ElementBounds.Fill.WithFixedPadding(GuiStyle.ElementToDialogPadding);
 		bg.BothSizing = ElementSizing.FitToChildren;
-		ElementBounds dialog = ElementStdBounds.AutosizedMainDialog.WithAlignment(EnumDialogArea.CenterMiddle);
+		// the size it will have (the rows below), to find room for it beside the window it was opened from
+		double pad = GuiStyle.ElementToDialogPadding;
+		double outerWidth = width + 2.0 * pad;
+		double outerHeight = GuiStyle.TitleBarHeight + TopGap + sections.Sum(s => HeaderHeight + s.rows.Length * RowHeight + SectionGap) + 2.0 * pad;
+		(double x, double y)? spot = Place(opener, outerWidth, outerHeight);
+		ElementBounds dialog = spot is (double sx, double sy)
+			? ElementStdBounds.AutosizedMainDialog.WithAlignment(EnumDialogArea.LeftTop).WithFixedAlignmentOffset(sx, sy)
+			: ElementStdBounds.AutosizedMainDialog.WithAlignment(EnumDialogArea.CenterMiddle);
+		// opens beside its window every time: a place the game kept from "Movable" would win over it
+		capi.Gui.SetDialogPosition("inventoryorganizer-settings", null);
 		GuiComposer composer = capi.Gui.CreateCompo("inventoryorganizer-settings", dialog)
 			.AddShadedDialogBG(bg)
 			.AddDialogTitleBar(Lang.Get("inventoryorganizer:settings-title"), () => TryClose())
 			.BeginChildElements(bg);
-		double y = GuiStyle.TitleBarHeight;
+		// a little room under the title: with it the window is as tall as the player inventory
+		double y = GuiStyle.TitleBarHeight + TopGap;
 		List<(string key, bool value)> values = new List<(string, bool)>();
 		foreach ((string h, Row[] rows) in sections)
 		{
-			composer.AddStaticText(Lang.Get("inventoryorganizer:" + h), header, ElementBounds.Fixed(0.0, y + 6.0, width, 30.0));
-			y += 36.0;
+			composer.AddStaticText(Lang.Get("inventoryorganizer:" + h), header, ElementBounds.Fixed(0.0, y + 2.0, width, 30.0));
+			y += HeaderHeight;
 			foreach (Row row in rows)
 			{
 				ElementBounds text = ElementBounds.Fixed(0.0, y + 4.0, labelWidth, 26.0);
@@ -148,7 +249,7 @@ public class GuiDialogOrganizerSettings : GuiDialog
 				values.Add((row.Key, row.Get()));
 				y += RowHeight;
 			}
-			y += 6.0;
+			y += SectionGap;
 		}
 		SingleComposer = composer.EndChildElements().Compose();
 		foreach ((string key, bool value) in values)

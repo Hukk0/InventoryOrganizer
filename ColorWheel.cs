@@ -420,6 +420,8 @@ public class GuiDialogColorWheel : GuiDialog
 		double okX = hexW + 6.0 + resetW + 6.0;
 		int[] argb = Array.ConvertAll(ContainerColors.Palette, c => c | unchecked((int)0xFF000000));
 		ElementBounds resetBounds = ElementBounds.Fixed(hexW + 6.0, rowY, resetW, rowH);
+		// opens beside its window every time: a place the game kept from "Movable" would win over it
+		capi.Gui.SetDialogPosition("inventoryorganizer-colorwheel", null);
 		SingleComposer = capi.Gui.CreateCompo("inventoryorganizer-colorwheel", dialog)
 			.AddShadedDialogBG(bg)
 			.AddDialogTitleBar(Lang.Get("inventoryorganizer:color-title"), () => TryClose())

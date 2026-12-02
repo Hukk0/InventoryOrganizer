@@ -35,5 +35,10 @@
   "setting-autoadd": "Adicionar contêineres ao alcance",
   "setting-autoadd-hover": "A janela aberta com F inclui os baús dos quais você se aproxima. Um baú fechado ou separado da janela não é adicionado de novo.",
   "setting-distinctcolors": "Cores diferentes lado a lado",
-  "setting-distinctcolors-hover": "Contêineres sem cor escolhida recebem cores diferentes da paleta em vez da cor do seu modelo."
+  "setting-distinctcolors-hover": "Contêineres sem cor escolhida recebem cores diferentes da paleta em vez da cor do seu modelo.",
+  "setting-keephandfull": "Manter a pilha na mão cheia",
+  "setting-keephandfull-hover": "Sempre que a pilha no espaço selecionado da barra fica incompleta, ela é completada com o mesmo item: primeiro da barra, depois da mochila, depois dos baús abertos. Também depois de arremessar ou soltar, e com janelas abertas.",
+  "settings-colors": "Cores dos contêineres",
+  "setting-colors": "Mostrar cores dos contêineres",
+  "setting-colors-hover": "O ícone de contorno no inventário e na janela unificada, as faixas de cor na lista da janela unificada e o contorno e a cor dos espaços ao passar o mouse sobre uma bolsa ou um contêiner. Desligado: nada disso."
 }

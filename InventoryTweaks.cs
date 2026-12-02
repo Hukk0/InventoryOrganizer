@@ -4,6 +4,7 @@ using System.Linq;
 using HarmonyLib;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
+using Vintagestory.API.Config;
 using Vintagestory.GameContent;
 
 /// <summary>
@@ -25,6 +26,9 @@ public static class InventoryTweaks
 	{
 		public bool RefillHand = true;
 
+		/// <summary>Keep the stack in hand full: top it up from the backpack whenever it is short, also after a drop.</summary>
+		public bool KeepHandFull = false;
+
 		public bool ReplaceBrokenTools = true;
 
 		public bool CtrlClickMoveAll = true;
@@ -38,6 +42,10 @@ public static class InventoryTweaks
 
 		/// <summary>Containers without a picked color: different palette colors side by side, not their model's.</summary>
 		public bool DistinctColors = false;
+
+		/// <summary>Container colors: the outline icon, the color strips in the merged list and the outlines and slot tint
+		/// on hovering a bag or a container. Off: none of them.</summary>
+		public bool Colors = true;
 	}
 
 	public const string FileName = "inventoryorganizer.json";
@@ -175,6 +183,7 @@ public static class InventoryTweaks
 			lastSlot = slot;
 			lastCollectible = slot.Itemstack.Collectible;
 			droppedFrom = null;
+			TopUp(player, slot);
 			return;
 		}
 		CollectibleObject was = slot == lastSlot ? lastCollectible : null;
@@ -182,9 +191,11 @@ public static class InventoryTweaks
 		lastSlot = slot;
 		lastCollectible = null;
 		droppedFrom = null;
-		// Стопка кончилась прямо в руке: в мире (мышь захвачена, окна инвентаря закрыты) и не выброшена.
-		// Если игрок сам переложил предмет мышкой — окно было открыто, мышь не захвачена.
-		if (was == null || dropped || !api.Input.MouseGrabbed)
+		// Стопка кончилась прямо в руке: в мире (мышь захвачена, окна инвентаря закрыты) и не выброшена
+		// (выброшенную возвращает только «держать стопку полной»).
+		// Если игрок сам переложил предмет мышкой — окно было открыто, мышь не захвачена («держать полной» при
+		// открытых окнах ждёт, только пока на курсоре что-то есть).
+		if (was == null || (dropped && !config.KeepHandFull) || (!api.Input.MouseGrabbed && (!config.KeepHandFull || Carrying(player))))
 		{
 			return;
 		}
@@ -195,13 +206,56 @@ public static class InventoryTweaks
 		}
 	}
 
+	/// <summary>
+	/// «Держать стопку полной»: неполная стопка в руке добирается такими же предметами — после броска, выброса,
+	/// постройки, чего угодно. Сначала из хотбара, потом из рюкзака, потом из открытых сундуков. Работает и при
+	/// открытых окнах; ждёт, только пока игрок держит предмет на курсоре (что-то
+	/// перекладывает).
+	/// </summary>
+	private static void TopUp(IPlayer player, ItemSlot hand)
+	{
+		if (!config.KeepHandFull || Carrying(player))
+		{
+			return;
+		}
+		ItemStack stack = hand.Itemstack;
+		int missing = stack.Collectible.MaxStackSize - stack.StackSize;
+		if (missing <= 0)
+		{
+			return;
+		}
+		ItemSlot source = HandSources(player, hand).FirstOrDefault(s => s.Itemstack.Collectible == stack.Collectible
+			&& stack.Equals(api.World, s.Itemstack, GlobalConstants.IgnoredStackAttributes));
+		if (source != null)
+		{
+			Move(player, source, hand, Math.Min(missing, source.StackSize));
+		}
+	}
+
 	private static ItemSlot FindSame(IPlayer player, ItemSlot hand, CollectibleObject collectible)
 	{
-		if (!config.RefillHand)
+		if (!config.RefillHand && !config.KeepHandFull)
 		{
 			return null;
 		}
-		return SourceSlots(player, hand).FirstOrDefault(s => s.Itemstack.Collectible == collectible);
+		return (config.KeepHandFull ? HandSources(player, hand) : SourceSlots(player, hand)).FirstOrDefault(s => s.Itemstack.Collectible == collectible);
+	}
+
+	/// <summary>Игрок держит предмет на курсоре мыши (перекладывает что-то в окне).</summary>
+	private static bool Carrying(IPlayer player)
+	{
+		return player.InventoryManager.MouseItemSlot?.Empty == false;
+	}
+
+	/// <summary>Для «держать полной»: другие слоты хотбара, потом рюкзак, потом открытые сундуки (кроме запертых); закреплённые слоты не трогаем.</summary>
+	private static IEnumerable<ItemSlot> HandSources(IPlayer player, ItemSlot hand)
+	{
+		IEnumerable<ItemSlot> chests = player.InventoryManager.OpenedInventories
+			.Where(inv => !(inv is InventoryBasePlayer) && !(inv is MergedInventory) && !inv.TakeLocked)
+			.SelectMany(inv => inv)
+			.Where(s => s != null && s != hand && !s.Empty && !SlotLocks.IsLocked(s));
+		IEnumerable<ItemSlot> own(string name) => PlayerSlots(player, name).Where(s => s != hand && !s.Empty && !SlotLocks.IsLocked(s));
+		return own("hotbar").Concat(own("backpack")).Concat(chests);
 	}
 
 	/// <summary>Тот же инструмент, иначе того же класса (медная кирка → железная), иначе любой того же типа.</summary>

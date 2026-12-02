@@ -83,6 +83,9 @@ public class GuiElementBlockList : GuiElement
 
 	private int hoveredIndex = -1;
 
+	/// <summary>The container under the mouse (as of the last frame), -1 if none.</summary>
+	public int Hovered => hoveredIndex;
+
 	private int dragFrom = -1;
 
 	private int dragTo = -1;

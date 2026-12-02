@@ -391,8 +391,11 @@ public class TitleBarAdditions
 		else if (dialog is GuiDialogInventory && api.World.Player.InventoryManager.GetOwnInventory("backpack") is InventoryBase inventoryBase)
 		{
 			Activate(api, inventoryBase, dialog);
-			// rightmost, next to the window menu: each bag's slots in the bag's color
-			icons.Insert(0, new Icon(Icons.Outlines, BagOutlines.Toggle, api, Lang.Get("inventoryorganizer:bag-outlines")));
+			// leftmost, before the search: each bag's slots in the bag's color
+			if (ContainerColors.Enabled)
+			{
+				icons.Insert(icons.Count - 1, new Icon(Icons.Outlines, BagOutlines.Toggle, api, Lang.Get("inventoryorganizer:bag-outlines")));
+			}
 			GuiDialogOrganizerSettings.AddMenuEntry(bar, api);
 		}
 	}
@@ -427,8 +430,11 @@ public class TitleBarAdditions
 		icons.Insert(0, new Icon(Icons.Split, DetachAll, api, Lang.Get("inventoryorganizer:detachall")));
 		icons.Insert(1, new Icon(Icons.QuickStack, QuickStack, api, Lang.Get("inventoryorganizer:quickstack")));
 		icons.Insert(2, new Icon(Icons.Restock, Restock, api, Lang.Get("inventoryorganizer:restock")));
-		// rightmost, next to the window menu: how the window shows things, not an action on items
-		icons.Insert(0, new Icon(Icons.Outlines, dialog.ToggleOutlines, api, Lang.Get("inventoryorganizer:outlines")));
+		// leftmost, before the search: how the window shows things, not an action on items
+		if (ContainerColors.Enabled)
+		{
+			icons.Insert(icons.Count - 1, new Icon(Icons.Outlines, dialog.ToggleOutlines, api, Lang.Get("inventoryorganizer:outlines")));
+		}
 		GuiDialogOrganizerSettings.AddMenuEntry(bar, api);
 	}
 
