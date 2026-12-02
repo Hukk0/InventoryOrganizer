@@ -115,9 +115,18 @@ public class ScrolledBounds
 		return scrollbar;
 	}
 
-	public void SetupScrollbar()
+	/// <param name="y">Scroll position to restore (clamped to the new range).</param>
+	public void SetupScrollbar(float y = 0f)
 	{
-		scrollbar?.SetHeights((float)viewHeight, (float)(Inner.fixedHeight + padding));
+		if (scrollbar == null)
+		{
+			return;
+		}
+		float total = (float)(Inner.fixedHeight + padding);
+		scrollbar.SetHeights((float)viewHeight, total);
+		scrollbar.CurrentYPosition = y;
+		// clamps y to the range and moves Inner
+		scrollbar.SetNewTotalHeight(total);
 	}
 
 	private void OnScroll(float value)

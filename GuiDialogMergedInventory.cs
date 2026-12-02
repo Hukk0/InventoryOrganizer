@@ -1,7 +1,9 @@
 using System;
 using System.Linq;
+using Cairo;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
+using Vintagestory.API.Config;
 using Vintagestory.API.MathTools;
 
 public class GuiDialogMergedInventory : GuiDialogGeneric
@@ -58,21 +60,80 @@ public class GuiDialogMergedInventory : GuiDialogGeneric
 			.ToArray();
 	}
 
+	// Size set by dragging the corner grip, in slots; 0 = not set (default size)
+	private const string ColsKey = "inventoryorganizer-cols";
+
+	private const string RowsKey = "inventoryorganizer-rows";
+
+	// Top left (unscaled) after the last resize; both 0 = not set (default place)
+	private const string PosXKey = "inventoryorganizer-x";
+
+	private const string PosYKey = "inventoryorganizer-y";
+
+	private const int MinCols = 3;
+
+	// The slot area grows by this much on the right when it needs a scrollbar (see ScrolledBounds)
+	private const double ScrollbarWidth = 20.0;
+
+	private const double GripSize = 16.0;
+
+	private static double Step => GuiElementPassiveItemSlot.unscaledSlotSize + GuiElementItemSlotGridBase.unscaledSlotPadding;
+
+	private ElementBounds grip;
+
+	private int shownCols;
+
+	private int shownRows;
+
+	private bool shownScroll;
+
+	// Top left (unscaled) the window keeps once it has been resized, so it grows to the right and down
+	private Vec2d anchor;
+
+	// Mouse offset from the window's bottom right corner (screen pixels) while the grip is dragged
+	private (double x, double y)? resizing;
+
 	public void Compose()
 	{
 		double elementToDialogPadding = GuiStyle.ElementToDialogPadding;
 		double unscaledSlotPadding = GuiElementItemSlotGridBase.unscaledSlotPadding;
 		double iconSize = GuiElementBlockList.IconSize;
 		int count = inventory.Count;
-		int num = ((count > 81) ? 18 : 9);
-		int num2 = (count + num - 1) / num;
-		int rows = Math.Min(num2, 9);
+		int savedCols = capi.Settings.Int[ColsKey];
+		int savedRows = capi.Settings.Int[RowsKey];
+		int num = (savedCols > 0) ? GameMath.Clamp(savedCols, MinCols, Math.Max(MinCols, count)) : ((count > 81) ? 18 : 9);
+		int num2 = Math.Max(1, (count + num - 1) / num);
+		int rows = (savedRows > 0) ? Math.Min(savedRows, num2) : Math.Min(num2, 9);
+		shownCols = num;
+		shownRows = rows;
+		shownScroll = num2 > rows;
+		// scroll positions survive a recompose (resize, a container added or removed)
+		float blockY = SingleComposer?.GetScrollbar("blockscroll")?.CurrentYPosition ?? 0f;
+		float slotY = SingleComposer?.GetScrollbar("scrollbar")?.CurrentYPosition ?? 0f;
 		double innerHeight = (double)inventory.PartsCount * 0.8 * iconSize + unscaledSlotPadding;
 		ElementBounds outer = ElementStdBounds.SlotGrid(EnumDialogArea.None, unscaledSlotPadding, unscaledSlotPadding, num, rows);
 		ElementBounds inner = ElementStdBounds.SlotGrid(EnumDialogArea.None, 0.0, 0.0, num, num2);
 		ScrolledBounds scrolledBounds = new ScrolledBounds(outer, inner, 6.0);
 		ScrolledBounds scrolledBounds2 = new ScrolledBounds(unscaledSlotPadding, unscaledSlotPadding, iconSize, innerHeight, scrolledBounds.Height, 0.0);
-		ElementBounds bounds = scrolledBounds.Outer.ForkBoundingParent(elementToDialogPadding + scrolledBounds2.Width + 10.0, elementToDialogPadding + 30.0, elementToDialogPadding, elementToDialogPadding).WithFixedAlignmentOffset(0.0, -90.0).WithAlignment(EnumDialogArea.CenterBottom);
+		ElementBounds bounds = scrolledBounds.Outer.ForkBoundingParent(elementToDialogPadding + scrolledBounds2.Width + 10.0, elementToDialogPadding + 30.0, elementToDialogPadding, elementToDialogPadding);
+		if (anchor == null && (capi.Settings.Int[PosXKey] > 0 || capi.Settings.Int[PosYKey] > 0))
+		{
+			anchor = new Vec2d(capi.Settings.Int[PosXKey], capi.Settings.Int[PosYKey]);
+		}
+		if (anchor != null)
+		{
+			// a saved position from a bigger screen or GUI scale: keep the window on screen
+			double screenW = capi.Render.FrameWidth / RuntimeEnv.GUIScale;
+			double screenH = capi.Render.FrameHeight / RuntimeEnv.GUIScale;
+			double x = Math.Max(0.0, Math.Min(anchor.X, screenW - bounds.fixedWidth));
+			double y = Math.Max(0.0, Math.Min(anchor.Y, screenH - bounds.fixedHeight));
+			bounds = bounds.WithAlignment(EnumDialogArea.None).WithFixedPosition(x, y);
+		}
+		else
+		{
+			bounds = bounds.WithFixedAlignmentOffset(0.0, -90.0).WithAlignment(EnumDialogArea.CenterBottom);
+		}
+		grip = ElementBounds.Fixed(EnumDialogArea.RightBottom, 0.0, 0.0, GripSize, GripSize).WithParent(bounds);
 		scrolledBounds2.Outer.ForkBoundingParent(elementToDialogPadding, elementToDialogPadding + 30.0).WithParent(bounds);
 		GuiComposer guiComposer = (base.SingleComposer = capi.Gui.CreateCompo(inventory.InventoryID, bounds));
 		GuiComposer guiComposer3 = guiComposer;
@@ -88,10 +149,125 @@ public class GuiDialogMergedInventory : GuiDialogGeneric
 			.BeginScroll(scrolledBounds, "scrollbar")
 			.AddInteractiveElement(guiElementHighlightItemSlotGrid, "slotgrid")
 			.EndScroll()
+			.AddStaticCustomDraw(grip, DrawGrip)
 			.Compose()
 			.UnfocusOwnElements();
-		scrolledBounds2.SetupScrollbar();
-		scrolledBounds.SetupScrollbar();
+		scrolledBounds2.SetupScrollbar(blockY);
+		scrolledBounds.SetupScrollbar(slotY);
+	}
+
+	// A small triangle in the bottom right corner
+	private static void DrawGrip(Context ctx, ImageSurface surface, ElementBounds b)
+	{
+		double inset = GuiElement.scaled(4.0);
+		double size = GuiElement.scaled(8.0);
+		double x = b.drawX + b.InnerWidth - inset;
+		double y = b.drawY + b.InnerHeight - inset;
+		ctx.NewPath();
+		ctx.MoveTo(x, y - size);
+		ctx.LineTo(x, y);
+		ctx.LineTo(x - size, y);
+		ctx.ClosePath();
+		ctx.SetSourceRGBA(1.0, 1.0, 1.0, 0.45);
+		ctx.Fill();
+	}
+
+	public override void OnMouseDown(MouseEvent args)
+	{
+		if (!args.Handled && grip != null && grip.PointInside(args.X, args.Y))
+		{
+			ElementBounds b = SingleComposer.Bounds;
+			anchor = new Vec2d(b.absX / RuntimeEnv.GUIScale, b.absY / RuntimeEnv.GUIScale);
+			resizing = (b.absX + b.OuterWidth - args.X, b.absY + b.OuterHeight - args.Y);
+			args.Handled = true;
+			return;
+		}
+		base.OnMouseDown(args);
+	}
+
+	/// <summary>
+	/// The bottom right corner follows the mouse: a column or row is added once a whole slot fits
+	/// before the mouse, and removed once it no longer does.
+	/// </summary>
+	public override void OnMouseMove(MouseEvent args)
+	{
+		// a mouse-up handled by another dialog never reaches our OnMouseUp
+		if (resizing != null && !capi.Input.MouseButton.Left)
+		{
+			EndResize();
+		}
+		if (resizing is not var (grabX, grabY))
+		{
+			base.OnMouseMove(args);
+			return;
+		}
+		args.Handled = true;
+		float scale = RuntimeEnv.GUIScale;
+		ElementBounds b = SingleComposer.Bounds;
+		// wanted size, unscaled, kept on screen
+		double wantW = Math.Min(args.X + grabX, capi.Render.FrameWidth) - b.absX;
+		double wantH = Math.Min(args.Y + grabY, capi.Render.FrameHeight) - b.absY;
+		wantW /= scale;
+		wantH /= scale;
+		// everything that isn't slots: the current size minus the current slots
+		double baseW = b.OuterWidth / scale - shownCols * Step - (shownScroll ? ScrollbarWidth : 0.0);
+		double baseH = b.OuterHeight / scale - shownRows * Step;
+		int count = inventory.Count;
+		int rows = Math.Max(1, (int)Math.Floor((wantH - baseH) / Step + 1e-6));
+		int cols = MinCols;
+		for (int n = Math.Max(MinCols, count); n > MinCols; n--)
+		{
+			bool scroll = (count + n - 1) / n > rows;
+			if (baseW + n * Step + (scroll ? ScrollbarWidth : 0.0) <= wantW + 1e-6)
+			{
+				cols = n;
+				break;
+			}
+		}
+		int shown = Math.Min(rows, Math.Max(1, (count + cols - 1) / cols));
+		if (cols != shownCols || shown != shownRows)
+		{
+			capi.Settings.Int[ColsKey] = cols;
+			capi.Settings.Int[RowsKey] = rows;
+			GuiComposer old = SingleComposer;
+			Compose();
+			old?.Dispose();
+		}
+	}
+
+	public override void OnMouseUp(MouseEvent args)
+	{
+		if (resizing != null)
+		{
+			EndResize();
+			args.Handled = true;
+			return;
+		}
+		base.OnMouseUp(args);
+	}
+
+	private void EndResize()
+	{
+		resizing = null;
+		ElementBounds b = SingleComposer.Bounds;
+		capi.Settings.Int[PosXKey] = Math.Max(1, (int)Math.Round(b.absX / RuntimeEnv.GUIScale));
+		capi.Settings.Int[PosYKey] = Math.Max(1, (int)Math.Round(b.absY / RuntimeEnv.GUIScale));
+	}
+
+	/// <summary>While the grip is dragged, a frame follows the mouse smoothly; the window snaps to whole slots inside it.</summary>
+	public override void OnRenderGUI(float deltaTime)
+	{
+		base.OnRenderGUI(deltaTime);
+		if (resizing is not var (grabX, grabY))
+		{
+			return;
+		}
+		ElementBounds b = SingleComposer.Bounds;
+		double right = Math.Min(capi.Input.MouseX + grabX, capi.Render.FrameWidth - 1);
+		double bottom = Math.Min(capi.Input.MouseY + grabY, capi.Render.FrameHeight - 1);
+		float w = (float)Math.Max(right - b.renderX, GuiElement.scaled(GripSize));
+		float h = (float)Math.Max(bottom - b.renderY, GuiElement.scaled(GripSize));
+		capi.Render.RenderRectangle((float)b.renderX, (float)b.renderY, 900f, w, h, unchecked((int)0xB0FFFFFF));
 	}
 
 	public override void OnGuiClosed()
