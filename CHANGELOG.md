@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.1
+
+- The "Different colors side by side" setting now applies to the bag outlines in the player inventory too.
+
 ## 2.0.0
 
 - The merged window can be resized by dragging its bottom right corner. Its size and position are remembered.

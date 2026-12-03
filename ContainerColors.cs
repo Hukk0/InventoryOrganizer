@@ -143,6 +143,25 @@ public static class ContainerColors
 		return ids.Select(id => Palette[auto[id]]).ToArray();
 	}
 
+	/// <summary>
+	/// Palette colors for things in a row that have no lasting identity (the bag slots): each one the least used so
+	/// far, of those the one least like the one before it, as <see cref="Own"/> picks them. Nothing is saved.
+	/// </summary>
+	public static int[] Spread(int count)
+	{
+		int[] used = new int[Palette.Length];
+		int[] result = new int[count];
+		int previous = -1;
+		for (int i = 0; i < count; i++)
+		{
+			int prev = previous;
+			int index = Enumerable.Range(0, Palette.Length).OrderBy(p => used[p]).ThenByDescending(p => prev < 0 ? 0 : Distance(Palette[p], prev)).First();
+			used[index]++;
+			result[i] = previous = Palette[index];
+		}
+		return result;
+	}
+
 	/// <summary>How different two colors look (squared distance, red and blue weighted as the eye sees them).</summary>
 	private static int Distance(int a, int b)
 	{

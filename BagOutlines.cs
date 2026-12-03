@@ -21,6 +21,9 @@ public static class BagOutlines
 	// a bag's own color, by its code (working it out samples the textures, so not every frame)
 	private static readonly Dictionary<string, int> colors = new Dictionary<string, int>();
 
+	// the bag slots' colors with "different colors side by side" on
+	private static int[] distinct;
+
 	private static readonly AccessTools.FieldRef<GuiElementItemSlotGridBase, int> colsRef = AccessTools.FieldRefAccess<GuiElementItemSlotGridBase, int>("cols");
 
 	private static readonly AccessTools.FieldRef<GuiElementItemSlotGridBase, IInventory> inventoryRef = AccessTools.FieldRefAccess<GuiElementItemSlotGridBase, IInventory>("inventory");
@@ -171,6 +174,12 @@ public static class BagOutlines
 		if (stack == null)
 		{
 			return ContainerColors.Default;
+		}
+		// "different colors side by side": by the bag's slot, so neighbouring bags differ like containers do
+		if (InventoryTweaks.Settings?.DistinctColors == true)
+		{
+			distinct ??= ContainerColors.Spread(4);
+			return distinct[bag % distinct.Length];
 		}
 		string code = stack.Collectible.Code?.ToString() ?? "";
 		if (!colors.TryGetValue(code, out int rgb))
