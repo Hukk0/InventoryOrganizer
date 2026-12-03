@@ -20,6 +20,9 @@ public class GuiElementHighlightItemSlotGrid : GuiElementItemSlotGrid
 	/// would leave a dark notch where it meets the neighbour's edge.</summary>
 	private readonly LoadedTexture[] square;
 
+	// the plain white outline of the hovered container with container colors off (as before colors existed)
+	private readonly LoadedTexture[] plain;
+
 	/// <summary>Slot tint per container, drawn under the items ("all outlines").</summary>
 	private readonly LoadedTexture[] fills;
 
@@ -37,6 +40,7 @@ public class GuiElementHighlightItemSlotGrid : GuiElementItemSlotGrid
 		textures = boundaries.Select((int _) => new LoadedTexture(capi)).ToArray();
 		thick = boundaries.Select((int _) => new LoadedTexture(capi)).ToArray();
 		square = boundaries.Select((int _) => new LoadedTexture(capi)).ToArray();
+		plain = boundaries.Select((int _) => new LoadedTexture(capi)).ToArray();
 		fills = boundaries.Select((int _) => new LoadedTexture(capi)).ToArray();
 		Traverse traverse = Traverse.Create(this);
 		traverse.Field<bool>("isLastSlotGridInComposite").Value = true;
@@ -96,10 +100,10 @@ public class GuiElementHighlightItemSlotGrid : GuiElementItemSlotGrid
 		// the textures are drawn when first shown, each only as tall as its container's rows: with many containers
 		// and slots, whole-grid textures for every container (three each) took hundreds of MB and froze the game on
 		// opening and on every step of a resize
-		built = new bool[3, num];
+		built = new bool[4, num];
 	}
 
-	private bool[,] built = new bool[3, 0];
+	private bool[,] built = new bool[4, 0];
 
 	private int[] firstShown = new int[0];
 
@@ -108,12 +112,12 @@ public class GuiElementHighlightItemSlotGrid : GuiElementItemSlotGrid
 	/// <summary>Per container: where its textures start (pixels below the grid's top, as drawn).</summary>
 	private int[] tops = new int[0];
 
-	private const int Edges = 0, Thick = 1, Square = 2;
+	private const int Edges = 0, Thick = 1, Square = 2, Plain = 3;
 
 	/// <summary>The container's texture of that kind, drawn now if it hasn't been yet.</summary>
 	private LoadedTexture Texture(int kind, int i)
 	{
-		LoadedTexture[] set = (kind == Edges) ? textures : ((kind == Thick) ? thick : square);
+		LoadedTexture[] set = kind switch { Edges => textures, Thick => thick, Square => square, _ => plain };
 		if (i < 0 || i >= set.Length || i >= built.GetLength(1) || SlotBounds.Length == 0)
 		{
 			return null;
@@ -146,13 +150,14 @@ public class GuiElementHighlightItemSlotGrid : GuiElementItemSlotGrid
 			{
 				Edges => ctx => DrawEdges(ctx, container, a, b, owner),
 				Thick => ctx => DrawOutline(ctx, a, b, wide: true),
+				Plain => ctx => DrawOutline(ctx, a, b, wide: false, lineWidth: Math.Max(1.0, Math.Round(GuiElement.scaled(2.0)))),
 				_ => ctx => DrawSquare(ctx, container, a, b, owner),
 			};
 			Icons.MakeTexture(ref set[i], ctx =>
 			{
 				ctx.Translate(0.0, -top);
 				draw(ctx);
-			}, width, height, sharp: kind != Thick);
+			}, width, height, sharp: kind != Thick && kind != Plain);
 		}
 		return set[i];
 	}
@@ -323,7 +328,7 @@ public class GuiElementHighlightItemSlotGrid : GuiElementItemSlotGrid
 		context.Stroke();
 	}
 
-	private void DrawOutline(Context context, int start, int end, bool wide, bool rounded = true)
+	private void DrawOutline(Context context, int start, int end, bool wide, bool rounded = true, double lineWidth = 0.0)
 	{
 		int num3 = SlotBounds.Length;
 		if (start < 0 || end < 0 || start >= num3 || end >= num3)
@@ -342,7 +347,8 @@ public class GuiElementHighlightItemSlotGrid : GuiElementItemSlotGrid
 		double Px(double v) => Math.Round(GuiElement.scaled(v)) + 4.0;
 		double gap = Px(stepX) - Px(slotW);
 		// wide: the whole gap, for a single container on its own (nothing next to it is outlined)
-		double width = wide ? Math.Max(2.0, gap) : Math.Max(1.0, Math.Floor(gap / 2.0));
+		// lineWidth: a set width (the plain outline)
+		double width = lineWidth > 0.0 ? lineWidth : (wide ? Math.Max(2.0, gap) : Math.Max(1.0, Math.Floor(gap / 2.0)));
 		double offset = width / 2.0;
 		double L(int c) => Px(first.fixedX + c * stepX) - offset;
 		double R(int c) => Px(first.fixedX + c * stepX + slotW) + offset;
@@ -454,6 +460,12 @@ public class GuiElementHighlightItemSlotGrid : GuiElementItemSlotGrid
 		{
 			SlotTint.Set(this, null);
 			base.RenderInteractiveElements(deltaTime);
+			// colors off: only a white outline around the hovered container, as before colors existed (a window of one
+			// container needs none)
+			if (highlight >= 0 && highlight < boundaries.Length && boundaries.Length > 1)
+			{
+				RenderOutline(Plain, highlight, 0xFFFFFF, 0.8f);
+			}
 			return;
 		}
 		bool hovered = highlight >= 0 && highlight < boundaries.Length;
@@ -517,7 +529,7 @@ public class GuiElementHighlightItemSlotGrid : GuiElementItemSlotGrid
 
 	private void DisposeTextures()
 	{
-		foreach (LoadedTexture texture in textures.Concat(thick).Concat(square).Concat(fills))
+		foreach (LoadedTexture texture in textures.Concat(thick).Concat(square).Concat(plain).Concat(fills))
 		{
 			texture.Dispose();
 		}

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.2
+
+- Bag outlines in the player inventory now have lines of the same width everywhere, like the outlines in the merged window.
+- With container colors turned off, the container under the mouse in the merged window gets a plain white outline again, as before 2.0. Hovering a bag in its slot outlines its slots in white too.
+
 ## 2.0.1
 
 - The "Different colors side by side" setting now applies to the bag outlines in the player inventory too.

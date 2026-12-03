@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using HarmonyLib;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
@@ -47,12 +48,17 @@ public static class BagOutlines
 	[HarmonyPatch(typeof(GuiElementItemSlotGridBase), "RenderInteractiveElements")]
 	public static void Render(GuiElementItemSlotGridBase __instance)
 	{
-		if (api?.World?.Player != null && !ContainerColors.Enabled && !(__instance is GuiElementHighlightItemSlotGrid))
+		if (api?.World?.Player == null || __instance is GuiElementHighlightItemSlotGrid)
 		{
-			SlotTint.Set(__instance, null);
 			return;
 		}
-		if (api?.World?.Player == null || __instance.SlotBounds == null || __instance is GuiElementHighlightItemSlotGrid)
+		// container colors off: no tint, no colors, only a plain white outline around the bag under the mouse
+		bool colors = ContainerColors.Enabled;
+		if (!colors)
+		{
+			SlotTint.Set(__instance, null);
+		}
+		if (__instance.SlotBounds == null)
 		{
 			return;
 		}
@@ -90,7 +96,7 @@ public static class BagOutlines
 				hovered = i;
 			}
 		}
-		bool all = ShowAll;
+		bool all = colors && ShowAll;
 		// the slot tint goes under the items (SlotTint draws it after each slot background, from the next frame on):
 		// the hovered bag's slots stay, the others fade
 		if (all)
@@ -107,7 +113,7 @@ public static class BagOutlines
 			}
 			SlotTint.Set(__instance, j => (j < n && owner[j] >= 0) ? ContainerColors.Tint(rgbs[j], alphas[j]) : null);
 		}
-		else
+		else if (colors)
 		{
 			SlotTint.Set(__instance, null);
 		}
@@ -119,19 +125,20 @@ public static class BagOutlines
 		// The grid sits in a scrolled clip that cuts off the gaps along its edges, where the outer lines run. So the
 		// clip is switched off while drawing and each rectangle is cut to the clip area grown by one gap instead.
 		ElementBounds clip = __instance.InsideClipBounds;
-		double gap = GuiElement.scaled(GuiElementItemSlotGridBase.unscaledSlotPadding);
+		// one pixel more: the clip starts a pixel inside the slots, which would leave the outer lines a pixel thinner
+		double gap = GuiElement.scaled(GuiElementItemSlotGridBase.unscaledSlotPadding) + 1.0;
 		area = (clip != null)
 			? (Math.Round(clip.renderX - gap), Math.Round(clip.renderY - gap), Math.Round(clip.renderX + clip.OuterWidth + gap), Math.Round(clip.renderY + clip.OuterHeight + gap))
 			: (double.MinValue, double.MinValue, double.MaxValue, double.MaxValue);
 		if (clip == null)
 		{
-			Draw(__instance, backpack, owner, n, hovered, all);
+			Draw(__instance, backpack, owner, n, hovered, all, !colors);
 			return;
 		}
 		api.Render.PushScissor(null);
 		try
 		{
-			Draw(__instance, backpack, owner, n, hovered, all);
+			Draw(__instance, backpack, owner, n, hovered, all, !colors);
 		}
 		finally
 		{
@@ -142,8 +149,24 @@ public static class BagOutlines
 	// where drawing is allowed (left, top, right, bottom), see Render
 	private static (double x0, double y0, double x1, double y1) area;
 
-	private static void Draw(GuiElementItemSlotGridBase __instance, IInventory backpack, int[] owner, int n, int hovered, bool all)
+	private static void Draw(GuiElementItemSlotGridBase __instance, IInventory backpack, int[] owner, int n, int hovered, bool all, bool plain)
 	{
+		if (plain)
+		{
+			// the hovered bag alone, as if no other bag were there: its outer edges in white, as thin as the merged
+			// window's plain outline
+			int[] alone = owner.Select(o => o == hovered ? o : -1).ToArray();
+			var ga = new Grid(__instance.SlotBounds[0], (n > 1) ? __instance.SlotBounds[1] : null, Math.Max(1, colsRef(__instance)), alone);
+			double w = Math.Min(ga.T, Math.Max(1.0, Math.Round(GuiElement.scaled(2.0))));
+			for (int j = 0; j < n; j++)
+			{
+				if (alone[j] >= 0)
+				{
+					Edges(ga, j, 0xDDDDDD, 1f, w);
+				}
+			}
+			return;
+		}
 		var g = new Grid(__instance.SlotBounds[0], (n > 1) ? __instance.SlotBounds[1] : null, Math.Max(1, colsRef(__instance)), owner);
 		if (all)
 		{
@@ -189,8 +212,12 @@ public static class BagOutlines
 		return rgb;
 	}
 
-	/// <summary>Outer edges of one slot, down the middle of the gaps (a corner crossing filled where it turns).</summary>
-	private static void Edges(Grid g, int j, int rgb)
+	/// <summary>
+	/// Outer edges of one slot: lines of one width (<see cref="Grid.T"/>) along the slot's side of the gap, the same
+	/// width as the merged window's outlines. A line runs on to the middle of the gap where the next slot carries it
+	/// on, across the whole gap where it turns inwards (an inner corner), and stops at the other line at an outer corner.
+	/// </summary>
+	private static void Edges(Grid g, int j, int rgb, float alpha = 1f, double width = 0.0)
 	{
 		int r = g.Row(j);
 		int c = g.Col(j);
@@ -198,38 +225,27 @@ public static class BagOutlines
 		bool bottom = g.Owner(r + 1, c) < 0;
 		bool left = g.Owner(r, c - 1) < 0;
 		bool right = g.Owner(r, c + 1) < 0;
+		double t = width > 0.0 ? width : g.T;
+		// where a horizontal line along row line rl (dr: the row on its far side) starts and ends
+		double X0(int dr) => left ? g.GX1(c) - t : (g.Owner(r + dr, c - 1) >= 0 ? g.GX0(c) : g.SX(c));
+		double X1(int dr) => right ? g.GX0(c + 1) + t : (g.Owner(r + dr, c + 1) >= 0 ? g.GX1(c + 1) : g.SX(c + 1));
+		double Y0(int dc) => top ? g.GY1(r) - t : (g.Owner(r - 1, c + dc) >= 0 ? g.GY0(r) : g.SY(r));
+		double Y1(int dc) => bottom ? g.GY0(r + 1) + t : (g.Owner(r + 1, c + dc) >= 0 ? g.GY1(r + 1) : g.SY(r + 1));
 		if (top)
 		{
-			Rect(g.SX(c), g.GY0(r), g.SX(c + 1), g.GY1(r), rgb, 1f);
+			Rect(X0(-1), g.GY1(r) - t, X1(-1), g.GY1(r), rgb, alpha);
 		}
 		if (bottom)
 		{
-			Rect(g.SX(c), g.GY0(r + 1), g.SX(c + 1), g.GY1(r + 1), rgb, 1f);
+			Rect(X0(1), g.GY0(r + 1), X1(1), g.GY0(r + 1) + t, rgb, alpha);
 		}
 		if (left)
 		{
-			Rect(g.GX0(c), g.SY(r), g.GX1(c), g.SY(r + 1), rgb, 1f);
+			Rect(g.GX1(c) - t, Y0(-1), g.GX1(c), Y1(-1), rgb, alpha);
 		}
 		if (right)
 		{
-			Rect(g.GX0(c + 1), g.SY(r), g.GX1(c + 1), g.SY(r + 1), rgb, 1f);
-		}
-		// corners: only the quarter of the crossing the two pieces leave empty
-		if (top && left)
-		{
-			Rect(g.GX0(c), g.GY0(r), g.SX(c), g.SY(r), rgb, 1f);
-		}
-		if (top && right)
-		{
-			Rect(g.SX(c + 1), g.GY0(r), g.GX1(c + 1), g.SY(r), rgb, 1f);
-		}
-		if (bottom && left)
-		{
-			Rect(g.GX0(c), g.SY(r + 1), g.SX(c), g.GY1(r + 1), rgb, 1f);
-		}
-		if (bottom && right)
-		{
-			Rect(g.SX(c + 1), g.SY(r + 1), g.GX1(c + 1), g.GY1(r + 1), rgb, 1f);
+			Rect(g.GX0(c + 1), Y0(1), g.GX0(c + 1) + t, Y1(1), rgb, alpha);
 		}
 	}
 
@@ -346,7 +362,12 @@ public static class BagOutlines
 				stepX = w + pad;
 			}
 			stepY = h + (stepX - w);
+			// the outline width: the slot padding in whole pixels (as the merged window draws it), no wider than the gap
+			T = Math.Max(1.0, Math.Min(Math.Round(pad), Math.Round(stepX - w)));
 		}
+
+		/// <summary>Width of the outline in all-bags mode.</summary>
+		public double T { get; }
 
 		public int Row(int j) => j / cols;
 
