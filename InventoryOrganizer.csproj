@@ -39,6 +39,8 @@
     <None Include="modinfo.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="modicon.png" CopyToOutputDirectory="PreserveNewest" />
     <None Include="assets\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <!-- icons for the ModDB description (linked from there), not part of the mod -->
+    <None Remove="docs\**" />
   </ItemGroup>
   <!-- Собирает папку мода и zip рядом с исходниками -->
   <Target Name="PackMod" AfterTargets="Build">
