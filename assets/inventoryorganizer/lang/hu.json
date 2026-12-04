@@ -38,6 +38,10 @@
   "setting-distinctcolors-hover": "A választott szín nélküli tárolók a modelljük színe helyett különböző színeket kapnak a palettáról.",
   "setting-keephandfull": "A kézben lévő halom teli tartása",
   "setting-keephandfull-hover": "Amint a gyorssáv kiválasztott helyén lévő halom nem teli, ugyanazzal a tárggyal töltődik fel: előbb a gyorssávból, aztán a hátizsákból, aztán a nyitott ládákból. Dobás vagy eldobás után és nyitott ablakoknál is.",
+  "setting-keepcraftinggrid": "Készítőrács leltárhelyekként",
+  "setting-keepcraftinggrid-hover": "A készítőrács 9 helye leltárhelyként működik: a tárgyak ott maradnak a leltár bezárásakor és a játékból kilépés után is. A felvett és ládákból kivett tárgyak oda kerülnek, ha a leltárban nincs feltölthető ilyen köteg (ami a kiválasztott gyorssáv-helyre kerül, kézben marad). Shift+kattintás egy gyorssáv-helyen a tárgyat először a rácsba teszi. A(z) „Gyors berakás” és „Feltöltés” (Shifttel is) és a kéz feltöltése is használja őket. Forró tárgyak nem kerülnek oda, haláskor pedig a rács a leltár többi részével együtt kiesik.",
+  "setting-keepmouse": "Tárgy megtartása a kurzoron",
+  "setting-keepmouse-hover": "Az egérkurzoron tartott tárgy nem esik ki az ablakok bezárásakor: a leltár következő megnyitásakor újra a kurzoron van. Az ablakokon kívüli kattintás továbbra is eldobja. A játékból kilépéskor a kurzoron lévő tárgy a leltárba kerül; ha nincs hely, leesik a földre ott, ahol állsz.",
   "settings-colors": "Tárolók színei",
   "setting-colors": "Tárolók színeinek megjelenítése",
   "setting-colors-hover": "A körvonal ikon a leltárban és az egyesített ablakban, a színes csíkok az egyesített ablak listájában, valamint a körvonalak és a helyek színezése, ha az egér táska vagy tároló felett van. Kikapcsolva: egyik sem."

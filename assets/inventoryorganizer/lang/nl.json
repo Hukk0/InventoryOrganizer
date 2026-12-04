@@ -38,6 +38,10 @@
   "setting-distinctcolors-hover": "Containers zonder gekozen kleur krijgen verschillende kleuren uit het palet in plaats van de kleur van hun model.",
   "setting-keephandfull": "Stapel in de hand vol houden",
   "setting-keephandfull-hover": "Zodra de stapel in het gekozen snelbalkvak niet vol is, wordt hij aangevuld met hetzelfde voorwerp: eerst uit de snelbalk, dan uit de rugzak, dan uit open kisten. Ook na gooien of laten vallen, en met open vensters.",
+  "setting-keepcraftinggrid": "Maakraster als inventarisvakken",
+  "setting-keepcraftinggrid-hover": "De 9 vakken van het maakraster werken als inventarisvakken: voorwerpen blijven erin als de inventaris sluit en na het verlaten van het spel. Opgeraapte voorwerpen en voorwerpen uit kisten gaan erheen als er in de inventaris geen stapel is om aan te vullen (wat in het gekozen sneltoetsvak belandt, blijft in de hand). Shift+klik op een sneltoetsvak legt het voorwerp eerst in het raster. 'Snel opbergen' en 'Aanvullen' (ook met Shift) en het aanvullen van de hand gebruiken ze ook. Hete voorwerpen gaan er niet in, en bij overlijden valt het raster zoals de rest van de inventaris.",
+  "setting-keepmouse": "Voorwerp aan de cursor houden",
+  "setting-keepmouse-hover": "Een voorwerp aan de muiscursor valt niet als de vensters sluiten: het zit weer aan de cursor als je de inventaris opnieuw opent. Klikken buiten de vensters gooit het nog steeds weg. Als je het spel verlaat, gaat het voorwerp aan de cursor naar de inventaris; is daar geen plek, dan valt het op de grond waar je staat.",
   "settings-colors": "Containerkleuren",
   "setting-colors": "Containerkleuren tonen",
   "setting-colors-hover": "Het omtrekpictogram in de inventaris en het samengevoegde venster, de kleurstroken in de lijst van het samengevoegde venster en de omtrekken en vakkleur bij het aanwijzen van een tas of container. Uit: niets daarvan."

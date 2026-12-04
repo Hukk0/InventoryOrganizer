@@ -38,6 +38,10 @@
   "setting-distinctcolors-hover": "Talpyklos be pasirinktos spalvos gauna skirtingas paletės spalvas vietoj savo modelio spalvos.",
   "setting-keephandfull": "Laikyti rankoje pilną krūvelę",
   "setting-keephandfull-hover": "Kai tik pasirinktame greitosios juostos langelyje krūvelė nepilna, ji papildoma tuo pačiu daiktu: pirmiausia iš greitosios juostos, tada iš kuprinės, tada iš atidarytų skrynių. Taip pat po metimo ar išmetimo ir esant atidarytiems langams.",
+  "setting-keepcraftinggrid": "Gamybos tinklelis kaip inventoriaus langeliai",
+  "setting-keepcraftinggrid-hover": "9 gamybos tinklelio langeliai veikia kaip inventoriaus langeliai: daiktai juose lieka uždarius inventorių ir išėjus iš žaidimo. Pakelti ir iš skrynių paimti daiktai keliauja ten, jei inventoriuje nėra tokio krūvelio papildyti (kas patenka į pasirinktą greitosios juostos langelį, lieka rankoje). Shift+spustelėjimas ant greitosios juostos langelio pirmiausia deda daiktą į tinklelį. „Greitas sudėjimas“ ir „Papildyti“ (ir su Shift) bei rankos papildymas taip pat juos naudoja. Karšti daiktai ten nededami, o mirus tinklelis iškrinta kaip visas inventorius.",
+  "setting-keepmouse": "Palikti daiktą ant žymeklio",
+  "setting-keepmouse-hover": "Ant pelės žymeklio laikomas daiktas neiškrinta uždarius langus: kitą kartą atidarius inventorių jis vėl ant žymeklio. Spustelėjimas už langų ribų jį vis tiek išmeta. Išeinant iš žaidimo daiktas nuo žymeklio dedamas į inventorių, o jei vietos nėra — iškrinta ant žemės ten, kur stovite.",
   "settings-colors": "Talpyklų spalvos",
   "setting-colors": "Rodyti talpyklų spalvas",
   "setting-colors-hover": "Kontūrų piktograma inventoriuje ir sujungtame lange, spalvotos juostelės sujungto lango sąraše bei kontūrai ir langelių atspalvis užvedus pelę ant krepšio ar talpyklos. Išjungta: nieko iš to."

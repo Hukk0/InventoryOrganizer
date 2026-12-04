@@ -38,6 +38,10 @@
   "setting-distinctcolors-hover": "Säiliöt ilman valittua väriä saavat eri värit paletista mallinsa värin sijaan.",
   "setting-keephandfull": "Pidä käden pino täynnä",
   "setting-keephandfull-hover": "Heti kun valitun pikapalkkipaikan pino ei ole täysi, sitä täydennetään samalla esineellä: ensin pikapalkista, sitten repusta, sitten avoimista arkuista. Myös heiton tai pudotuksen jälkeen ja ikkunoiden ollessa auki.",
+  "setting-keepcraftinggrid": "Valmistusruudukko tavarapaikkoina",
+  "setting-keepcraftinggrid-hover": "Valmistusruudukon 9 paikkaa toimivat kuin tavarapaikat: esineet jäävät niihin, kun tavaraluettelo suljetaan ja pelistä poistumisen jälkeen. Poimitut ja arkuista otetut esineet menevät sinne, jos tavaraluettelossa ei ole samaa pinoa täydennettäväksi (mikä päätyy valittuun pikapaikkaan, jää käteen). Shift+napsautus pikapaikkaan laittaa esineen ensin ruudukkoon. \"Pikasäilöntä\" ja \"Täydennä\" (myös Shiftillä) sekä käden täydennys käyttävät niitä myös. Kuumia esineitä ei laiteta sinne, ja kuollessa ruudukko putoaa kuten muukin tavaraluettelo.",
+  "setting-keepmouse": "Pidä esine osoittimessa",
+  "setting-keepmouse-hover": "Hiiren osoittimessa oleva esine ei putoa, kun ikkunat suljetaan: se on taas osoittimessa, kun avaat tavaraluettelon seuraavan kerran. Napsautus ikkunoiden ulkopuolella heittää sen yhä pois. Kun poistut pelistä, osoittimessa oleva esine siirretään tavaraluetteloon; jos tilaa ei ole, se putoaa maahan siihen, missä seisot.",
   "settings-colors": "Säiliöiden värit",
   "setting-colors": "Näytä säiliöiden värit",
   "setting-colors-hover": "Ääriviivakuvake inventaariossa ja yhdistetyssä ikkunassa, väriraidat yhdistetyn ikkunan luettelossa sekä ääriviivat ja paikkojen sävytys, kun hiiri on laukun tai säiliön päällä. Pois: ei mitään näistä."

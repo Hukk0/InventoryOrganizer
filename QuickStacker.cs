@@ -65,9 +65,10 @@ public static class QuickStacker
 			.ToList();
 	}
 
-	/// <summary>Слоты хотбара и рюкзака без левой руки и слотов под сумки.</summary>
-	private static List<ItemSlot> PlayerSlots(IPlayerInventoryManager manager)
+	/// <summary>Слоты хотбара и рюкзака без левой руки и слотов под сумки (и сетка крафта, если она — слоты инвентаря).</summary>
+	private static List<ItemSlot> PlayerSlots(IPlayer player)
 	{
+		IPlayerInventoryManager manager = player.InventoryManager;
 		List<ItemSlot> list = new List<ItemSlot>();
 		foreach (string name in PlayerInventories)
 		{
@@ -82,6 +83,8 @@ public static class QuickStacker
 				}
 			}
 		}
+		// with "keep items in the crafting grid": its 9 slots count as inventory too
+		list.AddRange(KeepSlots.GridSlots(player));
 		return list;
 	}
 
@@ -112,7 +115,7 @@ public static class QuickStacker
 		// stacks may always be topped up)
 		List<ItemSlot> lockedEmpty = targets.SelectMany(inv => inv).Where(s => s != null && s.Empty && SlotLocks.IsLocked(s)).ToList();
 		List<ItemSlot> Skip(ItemStack stack) => lockedEmpty.Where(s => !s.Inventory.Any(o => o != null && !o.Empty && o.Itemstack.Equals(api.World, stack, GlobalConstants.IgnoredStackAttributes))).ToList();
-		foreach (ItemSlot slot in PlayerSlots(manager))
+		foreach (ItemSlot slot in PlayerSlots(api.World.Player))
 		{
 			if (!slot.Empty && !SlotLocks.IsLocked(slot) && (all || codes.Contains(slot.Itemstack.Collectible.Code)))
 			{
@@ -146,6 +149,7 @@ public static class QuickStacker
 			{
 				if (slot != null && !slot.Empty && !SlotLocks.IsLocked(slot))
 				{
+					KeepSlots.GiveWithGrid(api.World.Player, slot);
 					Transfer(api, slot, targets, new List<ItemSlot>(skip));
 				}
 			}
@@ -160,7 +164,7 @@ public static class QuickStacker
 			.SelectMany(inv => inv)
 			.Where(slot => slot != null && !SlotLocks.IsLocked(slot))
 			.ToList();
-		foreach (ItemSlot target in PlayerSlots(manager))
+		foreach (ItemSlot target in PlayerSlots(api.World.Player))
 		{
 			foreach (ItemSlot source in sources)
 			{

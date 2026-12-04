@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.0
+
+- New setting: the crafting grid as 9 more inventory slots (off by default). Items stay in it when the inventory closes and after leaving the game. Picked up items and items taken from chests go there when there is no stack of them to top up in the inventory. Items that land in the selected hotbar slot stay in hand. Shift+click on a hotbar slot puts the item into the grid first, then into the backpack. Quick stack, Restock and the hand refill use the grid like the other slots.
+- New setting: keep the item on the mouse cursor when the windows close instead of dropping it (off by default).
+
 ## 2.0.2
 
 - Bag outlines in the player inventory now have lines of the same width everywhere, like the outlines in the merged window.

@@ -38,6 +38,10 @@
   "setting-distinctcolors-hover": "Rengi seçilmemiş kaplar, modellerinin rengi yerine paletten farklı renkler alır.",
   "setting-keephandfull": "Eldeki yığını dolu tut",
   "setting-keephandfull-hover": "Hızlı çubuğun seçili yuvasındaki yığın dolu olmadığı anda aynı eşyayla tamamlanır: önce hızlı çubuktan, sonra sırt çantasından, sonra açık sandıklardan. Fırlattıktan ya da attıktan sonra ve pencereler açıkken de.",
+  "setting-keepcraftinggrid": "Üretim ızgarası envanter yuvaları olarak",
+  "setting-keepcraftinggrid-hover": "Üretim ızgarasının 9 yuvası envanter yuvaları gibi çalışır: eşyalar envanter kapandığında ve oyundan çıktıktan sonra orada kalır. Yerden alınan ve sandıklardan alınan eşyalar, envanterde tamamlanacak böyle bir yığın yoksa oraya gider (seçili hızlı yuvaya düşen elde kalır). Hızlı yuvaya Shift+tık, eşyayı önce ızgaraya koyar. \"Hızlı yerleştir\" ve \"Yenile\" (Shift ile de) ve elin doldurulması da onları kullanır. Sıcak eşyalar oraya konmaz ve ölünce ızgara envanterin geri kalanı gibi düşer.",
+  "setting-keepmouse": "Eşyayı imleçte tut",
+  "setting-keepmouse-hover": "Fare imlecinde tutulan eşya pencereler kapanınca düşmez: envanteri bir sonraki açışınızda yine imleçtedir. Pencerelerin dışına tıklamak onu yine atar. Oyundan çıkınca imleçteki eşya envantere konur; yer yoksa durduğunuz yere düşer.",
   "settings-colors": "Kap renkleri",
   "setting-colors": "Kap renklerini göster",
   "setting-colors-hover": "Envanterdeki ve birleşik penceredeki çerçeve simgesi, birleşik pencere listesindeki renk şeritleri ve bir çantanın ya da kabın üzerine gelince çerçeveler ile yuva renklendirmesi. Kapalı: hiçbiri."

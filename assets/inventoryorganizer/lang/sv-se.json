@@ -38,6 +38,10 @@
   "setting-distinctcolors-hover": "Behållare utan vald färg får olika färger från paletten i stället för färgen på sin modell.",
   "setting-keephandfull": "Håll högen i handen full",
   "setting-keephandfull-hover": "Så fort högen i den valda snabbplatsen inte är full fylls den på med samma föremål: först från snabbplatserna, sedan ryggsäcken, sedan öppna kistor. Även efter att du kastat eller släppt den, och med fönster öppna.",
+  "setting-keepcraftinggrid": "Tillverkningsrutnätet som inventarieplatser",
+  "setting-keepcraftinggrid-hover": "Tillverkningsrutnätets 9 platser fungerar som inventarieplatser: saker stannar där när inventariet stängs och efter att du lämnat spelet. Upplockade saker och saker tagna från kistor hamnar där när det inte finns en stapel av dem att fylla på i inventariet (det som hamnar i den valda snabbplatsen stannar i handen). Shift+klick på en snabbplats lägger föremålet i rutnätet först. \"Snabblagra\" och \"Fyll på\" (även med Shift) och påfyllning av handen använder dem också. Heta saker läggs inte där, och vid död faller rutnätet som resten av inventariet.",
+  "setting-keepmouse": "Behåll föremålet på pekaren",
+  "setting-keepmouse-hover": "Ett föremål på muspekaren släpps inte när fönstren stängs: det är på pekaren igen nästa gång du öppnar inventariet. Ett klick utanför fönstren kastar det fortfarande. När du lämnar spelet läggs föremålet från pekaren i inventariet; finns det ingen plats faller det på marken där du står.",
   "settings-colors": "Förvaringsfärger",
   "setting-colors": "Visa förvaringsfärger",
   "setting-colors-hover": "Konturikonen i förrådet och det sammanslagna fönstret, färgremsorna i listan i det sammanslagna fönstret samt konturer och platsfärg när du håller över en väska eller en förvaring. Av: inget av detta."

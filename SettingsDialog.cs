@@ -152,6 +152,8 @@ public class GuiDialogOrganizerSettings : GuiDialog
 				new Row { Key = "ctrlclick", Get = () => c.CtrlClickMoveAll, Set = v => c.CtrlClickMoveAll = v },
 				new Row { Key = "shiftwheel", Get = () => c.ShiftWheelMoveOne, Set = v => c.ShiftWheelMoveOne = v },
 				new Row { Key = "shiftstorage", Get = () => c.ShiftClickStorageTakesMatching, Set = v => c.ShiftClickStorageTakesMatching = v },
+				new Row { Key = "keepcraftinggrid", Get = () => c.KeepCraftingGrid, Set = v => c.KeepCraftingGrid = v },
+				new Row { Key = "keepmouse", Get = () => c.KeepMouseSlot, Set = v => c.KeepMouseSlot = v },
 			}),
 			("settings-merged", new[]
 			{
@@ -200,20 +202,30 @@ public class GuiDialogOrganizerSettings : GuiDialog
 		CairoFont header = CairoFont.WhiteSmallishText().WithWeight(Cairo.FontWeight.Bold);
 		header.Color[3] = 0.6;
 		const double SwitchSize = 26.0;
-		const double RowHeight = 30.0;
-		const double HeaderHeight = 30.0;
+		const double HeaderHeight = 28.0;
 		const double SectionGap = 2.0;
-		const double TopGap = 4.0;
+		// little room above the first header and below the last row (the game's dialog padding is 20 all around)
+		const double PadV = 6.0;
 		const double Gap = 15.0;
 		double labelWidth = sections.SelectMany(s => s.rows).Max(r => label.GetTextExtents(Lang.Get("inventoryorganizer:setting-" + r.Key)).Width) / RuntimeEnv.GUIScale + 10.0;
 		double headerWidth = sections.Max(s => header.GetTextExtents(Lang.Get("inventoryorganizer:" + s.header)).Width) / RuntimeEnv.GUIScale + 10.0;
 		double width = Math.Max(labelWidth + Gap + SwitchSize, headerWidth);
-		ElementBounds bg = ElementBounds.Fill.WithFixedPadding(GuiStyle.ElementToDialogPadding);
+		ElementBounds bg = ElementBounds.Fill.WithFixedPadding(GuiStyle.ElementToDialogPadding, PadV);
 		bg.BothSizing = ElementSizing.FitToChildren;
 		// the size it will have (the rows below), to find room for it beside the window it was opened from
 		double pad = GuiStyle.ElementToDialogPadding;
 		double outerWidth = width + 2.0 * pad;
-		double outerHeight = GuiStyle.TitleBarHeight + TopGap + sections.Sum(s => HeaderHeight + s.rows.Length * RowHeight + SectionGap) + 2.0 * pad;
+		int rowCount = sections.Sum(s => s.rows.Length);
+		double fixedHeight = GuiStyle.TitleBarHeight + sections.Count * (HeaderHeight + SectionGap) + 2.0 * PadV;
+		// rows as tall as fits the window it was opened from (the player inventory), between 26 and 30
+		double RowHeight = 30.0;
+		ElementBounds openerWindow = opener?.ParentBounds;
+		if (openerWindow != null && openerWindow.OuterHeight > 0.0)
+		{
+			double target = openerWindow.OuterHeight / RuntimeEnv.GUIScale;
+			RowHeight = Math.Clamp((target - fixedHeight) / Math.Max(1, rowCount), SwitchSize, 30.0);
+		}
+		double outerHeight = fixedHeight + rowCount * RowHeight;
 		(double x, double y)? spot = Place(opener, outerWidth, outerHeight);
 		ElementBounds dialog = spot is (double sx, double sy)
 			? ElementStdBounds.AutosizedMainDialog.WithAlignment(EnumDialogArea.LeftTop).WithFixedAlignmentOffset(sx, sy)
@@ -224,16 +236,15 @@ public class GuiDialogOrganizerSettings : GuiDialog
 			.AddShadedDialogBG(bg)
 			.AddDialogTitleBar(Lang.Get("inventoryorganizer:settings-title"), () => TryClose())
 			.BeginChildElements(bg);
-		// a little room under the title: with it the window is as tall as the player inventory
-		double y = GuiStyle.TitleBarHeight + TopGap;
+		double y = GuiStyle.TitleBarHeight;
 		List<(string key, bool value)> values = new List<(string, bool)>();
 		foreach ((string h, Row[] rows) in sections)
 		{
-			composer.AddStaticText(Lang.Get("inventoryorganizer:" + h), header, ElementBounds.Fixed(0.0, y + 2.0, width, 30.0));
+			composer.AddStaticText(Lang.Get("inventoryorganizer:" + h), header, ElementBounds.Fixed(0.0, y + 1.0, width, HeaderHeight));
 			y += HeaderHeight;
 			foreach (Row row in rows)
 			{
-				ElementBounds text = ElementBounds.Fixed(0.0, y + 4.0, labelWidth, 26.0);
+				ElementBounds text = ElementBounds.Fixed(0.0, y + (RowHeight - SwitchSize) / 2.0 + 2.0, labelWidth, SwitchSize);
 				composer.AddStaticText(Lang.Get("inventoryorganizer:setting-" + row.Key), label, text);
 				string hoverKey = "inventoryorganizer:setting-" + row.Key + "-hover";
 				if (Lang.HasTranslation(hoverKey, findWildcarded: false, logErrors: false))
@@ -245,7 +256,7 @@ public class GuiDialogOrganizerSettings : GuiDialog
 				{
 					r.Set(on);
 					InventoryTweaks.SaveSettings();
-				}, ElementBounds.Fixed(width - SwitchSize, y, SwitchSize + 4.0, SwitchSize + 4.0), row.Key, SwitchSize);
+				}, ElementBounds.Fixed(width - SwitchSize, y + (RowHeight - SwitchSize) / 2.0 - 2.0, SwitchSize + 4.0, SwitchSize + 4.0), row.Key, SwitchSize);
 				values.Add((row.Key, row.Get()));
 				y += RowHeight;
 			}

@@ -38,6 +38,10 @@
   "setting-distinctcolors-hover": "Os contentores sem cor escolhida recebem cores diferentes da paleta em vez da cor do seu modelo.",
   "setting-keephandfull": "Manter a pilha na mão cheia",
   "setting-keephandfull-hover": "Assim que a pilha na ranhura selecionada da barra rápida deixa de estar cheia, é completada com o mesmo objeto: primeiro da barra rápida, depois da mochila, depois dos baús abertos. Também depois de a atirar ou largar, e com janelas abertas.",
+  "setting-keepcraftinggrid": "Grelha de fabrico como ranhuras do inventário",
+  "setting-keepcraftinggrid-hover": "As 9 ranhuras da grelha de fabrico funcionam como ranhuras do inventário: os itens ficam nelas ao fechar o inventário e depois de sair do jogo. Itens apanhados e tirados de baús vão para lá quando o inventário não tem uma pilha deles para completar (o que cai na ranhura selecionada da barra fica na mão). Shift+clique numa ranhura da barra põe o item primeiro na grelha. \"Arrumação rápida\" e \"Reabastecer\" (também com Shift) e o reabastecimento da mão também as usam. Itens quentes não são lá postos, e ao morrer a grelha cai como o resto do inventário.",
+  "setting-keepmouse": "Manter o item no cursor",
+  "setting-keepmouse-hover": "Um item segurado no cursor do rato não cai ao fechar as janelas: volta a estar no cursor da próxima vez que abrir o inventário. Clicar fora das janelas continua a deitá-lo fora. Ao sair do jogo, o item do cursor vai para o inventário; se não houver espaço, cai no chão onde estás.",
   "settings-colors": "Cores dos contentores",
   "setting-colors": "Mostrar cores dos contentores",
   "setting-colors-hover": "O ícone de contornos no inventário e na janela unida, as faixas de cor na lista da janela unida e os contornos e a tonalidade das ranhuras ao passar sobre uma bolsa ou um contentor. Desligado: nada disto."

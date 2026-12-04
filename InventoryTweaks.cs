@@ -46,6 +46,12 @@ public static class InventoryTweaks
 		/// <summary>Container colors: the outline icon, the color strips in the merged list and the outlines and slot tint
 		/// on hovering a bag or a container. Off: none of them.</summary>
 		public bool Colors = true;
+
+		/// <summary>Items stay in the crafting grid when the inventory closes (KeepSlots).</summary>
+		public bool KeepCraftingGrid = false;
+
+		/// <summary>The item on the mouse cursor is not dropped when all windows close (KeepSlots).</summary>
+		public bool KeepMouseSlot = false;
 	}
 
 	public const string FileName = "inventoryorganizer.json";
@@ -141,7 +147,7 @@ public static class InventoryTweaks
 	/// <summary>Сначала рюкзак (запасы), потом хотбар.</summary>
 	private static IEnumerable<ItemSlot> SourceSlots(IPlayer player, ItemSlot except)
 	{
-		return PlayerSlots(player, "backpack").Concat(PlayerSlots(player, "hotbar"))
+		return PlayerSlots(player, "backpack").Concat(PlayerSlots(player, "hotbar")).Concat(KeepSlots.GridSlots(player))
 			.Where(s => s != except && !s.Empty && !SlotLocks.IsLocked(s));
 	}
 
@@ -255,7 +261,7 @@ public static class InventoryTweaks
 			.SelectMany(inv => inv)
 			.Where(s => s != null && s != hand && !s.Empty && !SlotLocks.IsLocked(s));
 		IEnumerable<ItemSlot> own(string name) => PlayerSlots(player, name).Where(s => s != hand && !s.Empty && !SlotLocks.IsLocked(s));
-		return own("hotbar").Concat(own("backpack")).Concat(chests);
+		return own("hotbar").Concat(own("backpack")).Concat(KeepSlots.GridSlots(player).Where(s => s != hand && !s.Empty)).Concat(chests);
 	}
 
 	/// <summary>Тот же инструмент, иначе того же класса (медная кирка → железная), иначе любой того же типа.</summary>
@@ -308,6 +314,15 @@ public static class InventoryTweaks
 			if (slot?.Itemstack?.Collectible != collectible || (slot != clicked && SlotLocks.IsLocked(slot)))
 			{
 				continue;
+			}
+			// from a chest: the crafting grid takes items too, when it is used as inventory
+			if (!(slot.Inventory is InventoryBasePlayer))
+			{
+				KeepSlots.GiveWithGrid(player, slot);
+				if (slot.Empty)
+				{
+					continue;
+				}
 			}
 			ItemStackMoveOperation op = new ItemStackMoveOperation(api.World, EnumMouseButton.Left, EnumModifierKey.SHIFT, EnumMergePriority.AutoMerge, slot.StackSize)
 			{
@@ -439,9 +454,10 @@ public static class InventoryTweaks
 				.SelectMany(inv => inv);
 			IEnumerable<ItemSlot> backpack = PlayerSlots(player, "backpack").Where(s => s != target && !s.Empty && !SlotLocks.IsLocked(s));
 			IEnumerable<ItemSlot> hotbar = PlayerSlots(player, "hotbar").Where(s => s != target && !s.Empty && !SlotLocks.IsLocked(s));
+			IEnumerable<ItemSlot> grid = KeepSlots.GridSlots(player).Where(s => s != target && !s.Empty);
 			sources = target.Inventory == player.InventoryManager.GetOwnInventory("hotbar")
-				? hotbar.Concat(backpack).Concat(chests)
-				: backpack.Concat(hotbar).Concat(chests);
+				? hotbar.Concat(backpack).Concat(grid).Concat(chests)
+				: backpack.Concat(hotbar).Concat(grid).Concat(chests);
 		}
 		else
 		{
@@ -519,7 +535,8 @@ public static class InventoryTweaks
 		}
 		// с хотбара — раньше, чем из рюкзака; из рюкзака — самую маленькую стопку
 		ItemSlot best = PlayerSlots(player, "hotbar").Where(s => s != hand && !s.Empty && !SlotLocks.IsLocked(s) && stored.Contains(s.Itemstack.Collectible)).FirstOrDefault()
-			?? PlayerSlots(player, "backpack").Where(s => !s.Empty && !SlotLocks.IsLocked(s) && stored.Contains(s.Itemstack.Collectible)).OrderBy(s => s.StackSize).FirstOrDefault();
+			?? PlayerSlots(player, "backpack").Where(s => !s.Empty && !SlotLocks.IsLocked(s) && stored.Contains(s.Itemstack.Collectible)).OrderBy(s => s.StackSize).FirstOrDefault()
+			?? KeepSlots.GridSlots(player).Where(s => !s.Empty && stored.Contains(s.Itemstack.Collectible)).OrderBy(s => s.StackSize).FirstOrDefault();
 		if (best == null || !(best.Inventory is InventoryBase inv))
 		{
 			return;

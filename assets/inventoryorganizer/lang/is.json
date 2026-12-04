@@ -38,6 +38,10 @@
   "setting-distinctcolors-hover": "Ílát án valins litar fá mismunandi liti úr litaspjaldinu í stað litar líkansins.",
   "setting-keephandfull": "Halda staflanum í hendinni fullum",
   "setting-keephandfull-hover": "Um leið og staflinn í völdu hólfi flýtistikunnar er ekki fullur er fyllt á hann með sama hlut: fyrst úr flýtistikunni, svo úr bakpokanum, svo úr opnum kistum. Líka eftir kast eða þegar honum er sleppt, og með opna glugga.",
+  "setting-keepcraftinggrid": "Smíðanet sem birgðareitir",
+  "setting-keepcraftinggrid-hover": "9 reitir smíðanetsins virka eins og birgðareitir: hlutir verða eftir í þeim þegar birgðunum er lokað og eftir að þú hættir í leiknum. Hlutir sem eru tíndir upp eða teknir úr kistum fara þangað þegar enginn slíkur stafli er í birgðunum til að fylla á (það sem lendir í valda flýtireitnum verður eftir í hendinni). Shift+smellur á flýtireit setur hlutinn fyrst í netið. „Hraðgeymsla“ og „Fylla á“ (líka með Shift) og áfylling handar nota þá líka. Heitir hlutir eru ekki settir þangað, og við dauða dettur netið eins og restin af birgðunum.",
+  "setting-keepmouse": "Halda hlutnum á bendlinum",
+  "setting-keepmouse-hover": "Hlutur á músarbendlinum dettur ekki þegar gluggum er lokað: hann er aftur á bendlinum næst þegar þú opnar birgðirnar. Smellur utan glugganna hendir honum enn. Þegar þú hættir í leiknum fer hluturinn á bendlinum í birgðirnar; ef ekki er pláss dettur hann á jörðina þar sem þú stendur.",
   "settings-colors": "Litir íláta",
   "setting-colors": "Sýna liti íláta",
   "setting-colors-hover": "Útlínutáknið í birgðunum og sameinaða glugganum, litaröndin í lista sameinaða gluggans og útlínur og litun hólfa þegar músin er yfir tösku eða íláti. Af: ekkert af þessu."

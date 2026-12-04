@@ -25,6 +25,7 @@ public class Main : ModSystem
 		MergedInventory.ResetStatic();
 		SlotLocks.Dispose();
 		InventoryTweaks.Dispose();
+		KeepSlots.Dispose();
 		harmony?.UnpatchAll("inventoryorganizer");
 	}
 
@@ -39,6 +40,7 @@ public class Main : ModSystem
 		SlotTint.Setup(api);
 		BagOutlines.Setup(api);
 		InventoryTweaks.Setup(api);
+		KeepSlots.Setup(api);
 		GroundBags.Setup();
 		api.Input.RegisterHotKey("inventoryorganizer.openall", Lang.Get("inventoryorganizer:openall"), GlKeys.F);
 		api.Input.SetHotKeyHandler("inventoryorganizer.openall", OpenAll);

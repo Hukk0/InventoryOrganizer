@@ -38,6 +38,10 @@
   "setting-distinctcolors-hover": "Behälter ohne gewählte Farbe bekommen verschiedene Farben aus der Palette statt der Farbe ihres Modells.",
   "setting-keephandfull": "Stapel in der Hand voll halten",
   "setting-keephandfull-hover": "Sobald der Stapel im gewählten Schnellleistenplatz nicht voll ist, wird er mit demselben Gegenstand aufgefüllt: zuerst aus der Schnellleiste, dann aus dem Rucksack, dann aus offenen Truhen. Auch nach Werfen oder Fallenlassen und bei offenen Fenstern.",
+  "setting-keepcraftinggrid": "Herstellungsraster als Inventarplätze",
+  "setting-keepcraftinggrid-hover": "Die 9 Plätze des Herstellungsrasters funktionieren wie Inventarplätze: Gegenstände bleiben dort beim Schließen des Inventars und nach dem Verlassen des Spiels. Aufgehobene und aus Truhen genommene Gegenstände kommen dorthin, wenn im Inventar kein solcher Stapel zum Auffüllen da ist (was im gewählten Schnellleistenplatz landet, bleibt in der Hand). Umschalt+Klick auf einen Schnellleistenplatz legt den Gegenstand zuerst ins Raster. „Schnell verstauen“ und „Auffüllen“ (auch mit Umschalt) und das Auffüllen der Hand nutzen sie ebenfalls. Heiße Gegenstände kommen nicht hinein, und beim Tod fällt das Raster wie das übrige Inventar.",
+  "setting-keepmouse": "Gegenstand am Mauszeiger behalten",
+  "setting-keepmouse-hover": "Ein Gegenstand am Mauszeiger wird beim Schließen der Fenster nicht fallen gelassen: Beim nächsten Öffnen des Inventars ist er wieder am Zeiger. Ein Klick außerhalb der Fenster wirft ihn weiterhin weg. Beim Verlassen des Spiels kommt der Gegenstand vom Mauszeiger ins Inventar; ist dort kein Platz, fällt er dort zu Boden, wo du stehst.",
   "settings-colors": "Behälterfarben",
   "setting-colors": "Behälterfarben anzeigen",
   "setting-colors-hover": "Das Umriss-Symbol in Inventar und vereintem Fenster, die Farbstreifen in der Liste des vereinten Fensters sowie Umrisse und Platzfärbung beim Überfahren einer Tasche oder eines Behälters. Aus: nichts davon."
