@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.1
+
+- Crafting grid as inventory slots: picked up items and items taken from chests now go into the empty slots of the grid only when the hotbar and backpack are full, so the grid stays free for crafting. Stacks already in the grid are still topped up. Shift+click on a hotbar slot tops up stacks in the grid, then puts the item into the backpack, and into the grid only when the backpack is full. Thanks to Tildemancer for the idea.
+
 ## 2.1.0
 
 - New setting: the crafting grid as 9 more inventory slots (off by default). Items stay in it when the inventory closes and after leaving the game. Picked up items and items taken from chests go there when there is no stack of them to top up in the inventory. Items that land in the selected hotbar slot stay in hand. Shift+click on a hotbar slot puts the item into the grid first, then into the backpack. Quick stack, Restock and the hand refill use the grid like the other slots.

@@ -18,7 +18,8 @@ using Vintagestory.Client.NoObf;
 ///      Shift+клик и «Забрать всё» из сундука — сначала докладываем существующие стопки в хотбаре/рюкзаке,
 ///      потом в сетку (сначала к таким же стопкам, потом в пустые слоты, если в хотбаре/рюкзаке их нет), остаток — как обычно;
 ///      подобранное с земли — сервер присылает «предмет пришёл в слот» (NotifySlot) раньше самого содержимого:
-///      если слот был пуст (стопок такого предмета, куда доложить, не было), переносим новую стопку в сетку.
+///      если слот был пуст (стопок такого предмета, куда доложить, не было), переносим новую стопку в сетку
+///      (к таким же стопкам — всегда, в пустые слоты сетки — только если в хотбаре/рюкзаке пустых не осталось).
 ///    - Сетка участвует как источник в «Быстро сложить» / «Выложить всё», в пополнении руки и замене инструмента,
 ///      и как цель в «Пополнить» (QuickStacker, InventoryTweaks берут слоты через GridSlots).
 ///    - Горячие вещи в сетку не кладём (сервер выбросил бы их). При смерти сетка выпадает, как весь инвентарь.
@@ -138,8 +139,11 @@ public static class KeepSlots
 		return source.Empty || source.StackSize != before;
 	}
 
-	/// <summary>В сетку: сначала к таким же стопкам, потом (кроме mergeOnly) в пустые слоты.</summary>
-	private static void IntoGrid(IPlayer player, ItemSlot source, bool mergeOnly)
+	/// <summary>
+	/// В сетку: сначала к таким же стопкам, потом (кроме mergeOnly) в пустые слоты —
+	/// но в пустые только когда в хотбаре и рюкзаке пустых слотов не осталось (onlyWhenFull, сетка — запасной карман).
+	/// </summary>
+	private static void IntoGrid(IPlayer player, ItemSlot source, bool mergeOnly, bool onlyWhenFull = true)
 	{
 		if (source.Empty || TooHot(source.Itemstack))
 		{
@@ -154,7 +158,7 @@ public static class KeepSlots
 			}
 			Move(player, source, slot, source.StackSize);
 		}
-		if (mergeOnly || OwnSlots(player).Any(s => s.Empty && s != source && s.CanHold(source)))
+		if (mergeOnly || source.Empty || (onlyWhenFull && OwnSlots(player).Any(s => s.Empty && s != source && s.CanHold(source))))
 		{
 			return;
 		}
@@ -193,8 +197,9 @@ public static class KeepSlots
 	/// Shift+клик с сеткой как слотами инвентаря:
 	/// по слоту сундука — см. GiveWithGrid;
 	/// по слоту хотбара, когда игра положила бы в свой же инвентарь (рюкзак), а не в открытый сундук, —
-	/// сначала в сетку (к таким же стопкам, потом в пустые), что не влезло — в рюкзак.
-	/// Остаток в обоих случаях — туда же, куда положила бы игра.
+	/// сначала к таким же стопкам в сетке, потом как в игре (в рюкзак), а если рюкзак полон — в пустые слоты сетки
+	/// (пустые слоты хотбара тут не в счёт: игра с хотбара в хотбар не кладёт).
+	/// По слоту сундука остаток — туда же, куда положила бы игра.
 	/// </summary>
 	[HarmonyPrefix]
 	[HarmonyPatch(typeof(InventoryBase), nameof(InventoryBase.ActivateSlot))]
@@ -224,29 +229,37 @@ public static class KeepSlots
 			{
 				return true;
 			}
-			IntoGrid(player, clicked, mergeOnly: false);
+			IntoGrid(player, clicked, mergeOnly: true);
+			TransferAway(player, clicked);
+			IntoGrid(player, clicked, mergeOnly: false, onlyWhenFull: false);
+			__result = null;
+			return false;
 		}
-		else
-		{
-			GiveWithGrid(player, clicked);
-		}
-		if (!clicked.Empty)
-		{
-			ItemStackMoveOperation rest = new ItemStackMoveOperation(api.World, EnumMouseButton.Left, EnumModifierKey.SHIFT, EnumMergePriority.AutoMerge, clicked.StackSize)
-			{
-				ActingPlayer = player
-			};
-			object[] packets = player.InventoryManager.TryTransferAway(clicked, ref rest, onlyPlayerInventory: false);
-			if (packets != null)
-			{
-				foreach (object packet in packets)
-				{
-					InventorySync.SendPacket(api, packet);
-				}
-			}
-		}
+		GiveWithGrid(player, clicked);
+		TransferAway(player, clicked);
 		__result = null;
 		return false;
+	}
+
+	/// <summary>Остаток — туда, куда Shift+клик положила бы игра.</summary>
+	private static void TransferAway(IPlayer player, ItemSlot clicked)
+	{
+		if (clicked.Empty)
+		{
+			return;
+		}
+		ItemStackMoveOperation rest = new ItemStackMoveOperation(api.World, EnumMouseButton.Left, EnumModifierKey.SHIFT, EnumMergePriority.AutoMerge, clicked.StackSize)
+		{
+			ActingPlayer = player
+		};
+		object[] packets = player.InventoryManager.TryTransferAway(clicked, ref rest, onlyPlayerInventory: false);
+		if (packets != null)
+		{
+			foreach (object packet in packets)
+			{
+				InventorySync.SendPacket(api, packet);
+			}
+		}
 	}
 
 	// ---------- подобранное — в сетку ----------
