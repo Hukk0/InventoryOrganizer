@@ -17,6 +17,8 @@
   "color"     : "Nhấp để đổi màu",
   "color-title": "Màu vật chứa",
   "color-reset": "Trở về màu riêng của vật chứa",
+  "grip": "Kéo để đổi kích thước cửa sổ.\nNhấp — cố định kích thước: cửa sổ giữ chiều cao này ngay cả khi có ít ô hơn.",
+  "grip-fixed": "Đã cố định kích thước: cửa sổ giữ chiều cao này ngay cả khi có ít ô hơn.\nNhấp — chiều cao lại theo số ô, kéo — đổi kích thước.",
   "ok"        : "OK",
   "settings": "Cài đặt",
   "settings-title": "Inventory Organizer",

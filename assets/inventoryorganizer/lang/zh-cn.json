@@ -17,6 +17,8 @@
   "color"     : "点击更改颜色",
   "color-title": "容器颜色",
   "color-reset": "恢复容器自身的颜色",
+  "grip": "拖动以调整窗口大小。\n点击——固定大小：即使格子较少，窗口也保持这个高度。",
+  "grip-fixed": "大小已固定：即使格子较少，窗口也保持这个高度。\n点击——高度重新跟随格子，拖动——调整大小。",
   "ok"        : "确定",
   "settings": "设置",
   "settings-title": "Inventory Organizer",

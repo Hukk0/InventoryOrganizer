@@ -2,6 +2,7 @@
 
 ## 2.1.1
 
+- A click on the resize corner of the merged window fixes its size: the corner turns gold and the window keeps its height even when it has fewer slots, so the list of containers on the left stays long. Another click returns to the old behavior. Thanks to Tildemancer for the idea.
 - Crafting grid as inventory slots: picked up items and items taken from chests now go into the empty slots of the grid only when the hotbar and backpack are full, so the grid stays free for crafting. Stacks already in the grid are still topped up. Shift+click on a hotbar slot tops up stacks in the grid, then puts the item into the backpack, and into the grid only when the backpack is full. Thanks to Tildemancer for the idea.
 
 ## 2.1.0

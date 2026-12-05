@@ -17,6 +17,8 @@
   "color"     : "Clic pentru a schimba culoarea",
   "color-title": "Culoarea containerului",
   "color-reset": "Înapoi la culoarea proprie a containerului",
+  "grip": "Trage pentru a redimensiona fereastra.\nClic — fixează dimensiunea: fereastra păstrează această înălțime chiar și cu mai puține sloturi.",
+  "grip-fixed": "Dimensiune fixată: fereastra păstrează această înălțime chiar și cu mai puține sloturi.\nClic — înălțimea urmează din nou sloturile, trage — redimensionează.",
   "ok"        : "OK",
   "settings": "Setări",
   "settings-title": "Inventory Organizer",

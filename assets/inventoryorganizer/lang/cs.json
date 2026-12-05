@@ -17,6 +17,8 @@
   "color"     : "Kliknutím změníte barvu",
   "color-title": "Barva kontejneru",
   "color-reset": "Zpět na vlastní barvu kontejneru",
+  "grip": "Tažením změníte velikost okna.\nKlik — zamknout velikost: okno si ponechá tuto výšku i s menším počtem slotů.",
+  "grip-fixed": "Velikost zamčena: okno si ponechává tuto výšku i s menším počtem slotů.\nKlik — výška zase podle slotů, tažení — změna velikosti.",
   "ok"        : "OK",
   "settings": "Nastavení",
   "settings-title": "Inventory Organizer",

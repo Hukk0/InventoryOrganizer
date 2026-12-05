@@ -17,6 +17,8 @@
   "color"     : "Klicka för att byta färg",
   "color-title": "Behållarens färg",
   "color-reset": "Tillbaka till behållarens egen färg",
+  "grip": "Dra för att ändra fönstrets storlek.\nKlick — lås storleken: fönstret behåller den här höjden även med färre platser.",
+  "grip-fixed": "Storleken är låst: fönstret behåller den här höjden även med färre platser.\nKlick — höjden följer platserna igen, dra — ändra storlek.",
   "ok"        : "OK",
   "settings": "Inställningar",
   "settings-title": "Inventory Organizer",

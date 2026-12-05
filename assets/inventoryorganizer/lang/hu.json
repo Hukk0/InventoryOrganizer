@@ -17,6 +17,8 @@
   "color"     : "Kattints a szín módosításához",
   "color-title": "Tároló színe",
   "color-reset": "Vissza a tároló saját színéhez",
+  "grip": "Húzd az ablak átméretezéséhez.\nKattintás — méret rögzítése: az ablak megtartja ezt a magasságot kevesebb hely esetén is.",
+  "grip-fixed": "Méret rögzítve: az ablak megtartja ezt a magasságot kevesebb hely esetén is.\nKattintás — a magasság újra a helyekhez igazodik, húzás — átméretezés.",
   "ok"        : "OK",
   "settings": "Beállítások",
   "settings-title": "Inventory Organizer",

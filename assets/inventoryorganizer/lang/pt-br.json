@@ -17,6 +17,8 @@
   "color"     : "Clique para mudar a cor",
   "color-title": "Cor do contêiner",
   "color-reset": "Voltar à cor do próprio contêiner",
+  "grip": "Arraste para redimensionar a janela.\nClique — fixar o tamanho: a janela mantém esta altura mesmo com menos espaços.",
+  "grip-fixed": "Tamanho fixado: a janela mantém esta altura mesmo com menos espaços.\nClique — a altura volta a seguir os espaços, arraste — redimensionar.",
   "ok"        : "OK",
   "settings": "Configurações",
   "settings-title": "Inventory Organizer",

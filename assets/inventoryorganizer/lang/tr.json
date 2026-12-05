@@ -17,6 +17,8 @@
   "color"     : "Rengi değiştirmek için tıklayın",
   "color-title": "Kap rengi",
   "color-reset": "Kabın kendi rengine dön",
+  "grip": "Pencereyi boyutlandırmak için sürükleyin.\nTık — boyutu sabitle: pencere daha az yuva olsa da bu yüksekliği korur.",
+  "grip-fixed": "Boyut sabit: pencere daha az yuva olsa da bu yüksekliği korur.\nTık — yükseklik yine yuvalara göre, sürükle — boyutlandır.",
   "ok"        : "Tamam",
   "settings": "Ayarlar",
   "settings-title": "Inventory Organizer",

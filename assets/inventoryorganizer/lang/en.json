@@ -17,6 +17,8 @@
   "color"     : "Click to change the color",
   "color-title": "Container color",
   "color-reset": "Back to the container's own color",
+  "grip": "Drag to resize the window.\nClick to fix the size: the window keeps this height even with fewer slots.",
+  "grip-fixed": "Size fixed: the window keeps this height even with fewer slots.\nClick to let the height follow the slots again, drag to resize.",
   "ok"        : "OK",
   "settings": "Settings",
   "settings-title": "Inventory Organizer",

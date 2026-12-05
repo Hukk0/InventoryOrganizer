@@ -130,6 +130,22 @@ public class GuiDialogMergedInventory : GuiDialogGeneric
 	// Mouse offset from the window's bottom right corner (screen pixels) while the grip is dragged
 	private (double x, double y)? resizing;
 
+	// Where the grip was pressed; a release without moving away from it toggles the fixed size
+	private (double x, double y) gripDown;
+
+	private bool gripMoved;
+
+	// Fixed size: the window keeps the height set by the grip even when its slots need fewer rows
+	private const string FixedKey = "inventoryorganizer-fixedsize";
+
+	private bool FixedSize
+	{
+		get => capi.Settings.Bool[FixedKey];
+		set => capi.Settings.Bool[FixedKey] = value;
+	}
+
+	private HoverText gripTooltip;
+
 	public void Compose()
 	{
 		double elementToDialogPadding = GuiStyle.ElementToDialogPadding;
@@ -140,7 +156,8 @@ public class GuiDialogMergedInventory : GuiDialogGeneric
 		int savedRows = capi.Settings.Int[RowsKey];
 		int num = (savedCols > 0) ? GameMath.Clamp(savedCols, MinCols, Math.Max(MinCols, count)) : ((count > 81) ? 18 : 9);
 		int num2 = Math.Max(1, (count + num - 1) / num);
-		int rows = (savedRows > 0) ? savedRows : Math.Min(num2, 9);
+		// fixed size (a click on the grip): the saved height even when the slots need fewer rows
+		int rows = (savedRows > 0) ? (FixedSize ? savedRows : Math.Min(savedRows, num2)) : Math.Min(num2, 9);
 		shownCols = num;
 		shownRows = rows;
 		shownScroll = num2 > rows;
@@ -212,8 +229,8 @@ public class GuiDialogMergedInventory : GuiDialogGeneric
 		scrolledBounds.SetupScrollbar(slotY);
 	}
 
-	// A small triangle in the bottom right corner
-	private static void DrawGrip(Context ctx, ImageSurface surface, ElementBounds b)
+	// A small triangle in the bottom right corner; gold like the slot lock mark when the size is fixed
+	private void DrawGrip(Context ctx, ImageSurface surface, ElementBounds b)
 	{
 		double inset = GuiElement.scaled(4.0);
 		double size = GuiElement.scaled(8.0);
@@ -224,7 +241,14 @@ public class GuiDialogMergedInventory : GuiDialogGeneric
 		ctx.LineTo(x, y);
 		ctx.LineTo(x - size, y);
 		ctx.ClosePath();
-		ctx.SetSourceRGBA(1.0, 1.0, 1.0, 0.45);
+		if (FixedSize)
+		{
+			ctx.SetSourceRGBA(0.98, 0.78, 0.3, 1.0);
+		}
+		else
+		{
+			ctx.SetSourceRGBA(1.0, 1.0, 1.0, 0.45);
+		}
 		ctx.Fill();
 	}
 
@@ -252,6 +276,8 @@ public class GuiDialogMergedInventory : GuiDialogGeneric
 			ElementBounds b = SingleComposer.Bounds;
 			anchor = new Vec2d(b.absX / RuntimeEnv.GUIScale, b.absY / RuntimeEnv.GUIScale);
 			resizing = (b.absX + b.OuterWidth - args.X, b.absY + b.OuterHeight - args.Y);
+			gripDown = (args.X, args.Y);
+			gripMoved = false;
 			args.Handled = true;
 			return;
 		}
@@ -275,6 +301,12 @@ public class GuiDialogMergedInventory : GuiDialogGeneric
 			return;
 		}
 		args.Handled = true;
+		// a few pixels of jitter still count as a click
+		if (!gripMoved && Math.Abs(args.X - gripDown.x) + Math.Abs(args.Y - gripDown.y) < GuiElement.scaled(4.0))
+		{
+			return;
+		}
+		gripMoved = true;
 		float scale = RuntimeEnv.GUIScale;
 		ElementBounds b = SingleComposer.Bounds;
 		// wanted size, unscaled, kept on screen
@@ -297,7 +329,8 @@ public class GuiDialogMergedInventory : GuiDialogGeneric
 				break;
 			}
 		}
-		if (cols != shownCols || rows != shownRows)
+		int shown = FixedSize ? rows : Math.Min(rows, Math.Max(1, (count + cols - 1) / cols));
+		if (cols != shownCols || shown != shownRows)
 		{
 			capi.Settings.Int[ColsKey] = cols;
 			capi.Settings.Int[RowsKey] = rows;
@@ -321,6 +354,16 @@ public class GuiDialogMergedInventory : GuiDialogGeneric
 	private void EndResize()
 	{
 		resizing = null;
+		if (!gripMoved)
+		{
+			// a click on the grip: fix the size as it is now, or let it follow the slots again
+			FixedSize = !FixedSize;
+			capi.Settings.Int[ColsKey] = shownCols;
+			capi.Settings.Int[RowsKey] = shownRows;
+			GuiComposer old = SingleComposer;
+			Compose();
+			old?.Dispose();
+		}
 		ElementBounds b = SingleComposer.Bounds;
 		capi.Settings.Int[PosXKey] = Math.Max(1, (int)Math.Round(b.absX / RuntimeEnv.GUIScale));
 		capi.Settings.Int[PosYKey] = Math.Max(1, (int)Math.Round(b.absY / RuntimeEnv.GUIScale));
@@ -330,7 +373,13 @@ public class GuiDialogMergedInventory : GuiDialogGeneric
 	public override void OnRenderGUI(float deltaTime)
 	{
 		base.OnRenderGUI(deltaTime);
-		if (resizing is not var (grabX, grabY))
+		if (grip != null)
+		{
+			gripTooltip ??= new HoverText(capi, "");
+			gripTooltip.Text = Lang.Get(FixedSize ? "inventoryorganizer:grip-fixed" : "inventoryorganizer:grip");
+			gripTooltip.Render(resizing == null && grip.PointInside(capi.Input.MouseX, capi.Input.MouseY), deltaTime);
+		}
+		if (resizing is not var (grabX, grabY) || !gripMoved)
 		{
 			return;
 		}
@@ -414,6 +463,8 @@ public class GuiDialogMergedInventory : GuiDialogGeneric
 	{
 		colorWheel?.TryClose();
 		inventory.Close(capi.World.Player);
+		gripTooltip?.Dispose();
+		gripTooltip = null;
 		Dispose();
 	}
 

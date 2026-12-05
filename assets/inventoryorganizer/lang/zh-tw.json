@@ -17,6 +17,8 @@
   "color"     : "點擊以變更顏色",
   "color-title": "容器顏色",
   "color-reset": "恢復容器本身的顏色",
+  "grip": "拖曳以調整視窗大小。\n點擊——固定大小：即使格子較少，視窗也保持這個高度。",
+  "grip-fixed": "大小已固定：即使格子較少，視窗也保持這個高度。\n點擊——高度重新跟隨格子，拖曳——調整大小。",
   "ok"        : "確定",
   "settings": "設定",
   "settings-title": "Inventory Organizer",

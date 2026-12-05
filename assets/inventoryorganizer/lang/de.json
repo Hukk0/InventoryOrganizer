@@ -17,6 +17,8 @@
   "color"     : "Klicken, um die Farbe zu ändern",
   "color-title": "Behälterfarbe",
   "color-reset": "Zurück zur eigenen Farbe des Behälters",
+  "grip": "Ziehen, um die Fenstergröße zu ändern.\nKlick — Größe fixieren: Das Fenster behält diese Höhe auch bei weniger Plätzen.",
+  "grip-fixed": "Größe fixiert: Das Fenster behält diese Höhe auch bei weniger Plätzen.\nKlick — Höhe folgt wieder den Plätzen, Ziehen — Größe ändern.",
   "ok"        : "OK",
   "settings": "Einstellungen",
   "settings-title": "Inventory Organizer",

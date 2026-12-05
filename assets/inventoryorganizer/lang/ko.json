@@ -17,6 +17,8 @@
   "color"     : "클릭해서 색상 변경",
   "color-title": "보관함 색상",
   "color-reset": "보관함 고유 색상으로 되돌리기",
+  "grip": "끌어서 창 크기를 바꿉니다.\n클릭 — 크기 고정: 칸이 적어도 창이 이 높이를 유지합니다.",
+  "grip-fixed": "크기 고정됨: 칸이 적어도 창이 이 높이를 유지합니다.\n클릭 — 높이가 다시 칸에 맞춰짐, 끌기 — 크기 변경.",
   "ok"        : "확인",
   "settings": "설정",
   "settings-title": "Inventory Organizer",

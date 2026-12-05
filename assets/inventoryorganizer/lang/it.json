@@ -17,6 +17,8 @@
   "color"     : "Clicca per cambiare il colore",
   "color-title": "Colore del contenitore",
   "color-reset": "Torna al colore proprio del contenitore",
+  "grip": "Trascina per ridimensionare la finestra.\nClic — blocca la dimensione: la finestra mantiene questa altezza anche con meno slot.",
+  "grip-fixed": "Dimensione bloccata: la finestra mantiene questa altezza anche con meno slot.\nClic — l'altezza segue di nuovo gli slot, trascina — ridimensiona.",
   "ok"        : "OK",
   "settings": "Impostazioni",
   "settings-title": "Inventory Organizer",

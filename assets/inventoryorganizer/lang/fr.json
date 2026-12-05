@@ -17,6 +17,8 @@
   "color"     : "Cliquez pour changer la couleur",
   "color-title": "Couleur du conteneur",
   "color-reset": "Revenir à la couleur propre du conteneur",
+  "grip": "Faites glisser pour redimensionner la fenêtre.\nClic — figer la taille : la fenêtre garde cette hauteur même avec moins de cases.",
+  "grip-fixed": "Taille figée : la fenêtre garde cette hauteur même avec moins de cases.\nClic — la hauteur suit de nouveau les cases, glisser — redimensionner.",
   "ok"        : "OK",
   "settings": "Paramètres",
   "settings-title": "Inventory Organizer",

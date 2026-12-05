@@ -17,6 +17,8 @@
   "color"     : "Klik om de kleur te wijzigen",
   "color-title": "Containerkleur",
   "color-reset": "Terug naar de eigen kleur van de container",
+  "grip": "Sleep om het venster te vergroten of verkleinen.\nKlik — grootte vastzetten: het venster houdt deze hoogte, ook met minder vakken.",
+  "grip-fixed": "Grootte vastgezet: het venster houdt deze hoogte, ook met minder vakken.\nKlik — hoogte volgt weer de vakken, slepen — grootte wijzigen.",
   "ok"        : "OK",
   "settings": "Instellingen",
   "settings-title": "Inventory Organizer",

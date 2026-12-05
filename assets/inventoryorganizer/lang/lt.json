@@ -17,6 +17,8 @@
   "color"     : "Spustelėkite, kad pakeistumėte spalvą",
   "color-title": "Talpyklos spalva",
   "color-reset": "Grąžinti talpyklos savo spalvą",
+  "grip": "Tempkite, kad pakeistumėte lango dydį.\nSpustelėjimas — užfiksuoti dydį: langas išlaikys šį aukštį net su mažiau langelių.",
+  "grip-fixed": "Dydis užfiksuotas: langas išlaiko šį aukštį net su mažiau langelių.\nSpustelėjimas — aukštis vėl pagal langelius, tempimas — keisti dydį.",
   "ok"        : "Gerai",
   "settings": "Nustatymai",
   "settings-title": "Inventory Organizer",

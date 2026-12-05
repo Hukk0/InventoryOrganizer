@@ -17,6 +17,8 @@
   "color"     : "Haz clic para cambiar el color",
   "color-title": "Color del contenedor",
   "color-reset": "Volver al color propio del contenedor",
+  "grip": "Arrastra para cambiar el tamaño de la ventana.\nClic — fijar el tamaño: la ventana mantiene esta altura aunque haya menos casillas.",
+  "grip-fixed": "Tamaño fijado: la ventana mantiene esta altura aunque haya menos casillas.\nClic — la altura vuelve a seguir las casillas, arrastrar — cambiar el tamaño.",
   "ok"        : "Aceptar",
   "settings": "Ajustes",
   "settings-title": "Inventory Organizer",

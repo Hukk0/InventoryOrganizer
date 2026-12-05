@@ -17,6 +17,8 @@
   "color"     : "Klaku por ŝanĝi la koloron",
   "color-title": "Koloro de ujo",
   "color-reset": "Reen al la propra koloro de la ujo",
+  "grip": "Trenu por ŝanĝi la grandon de la fenestro.\nKlako — fiksi la grandon: la fenestro tenas ĉi tiun altecon eĉ kun malpli da lokoj.",
+  "grip-fixed": "Grando fiksita: la fenestro tenas ĉi tiun altecon eĉ kun malpli da lokoj.\nKlako — la alteco denove sekvas la lokojn, trenu — ŝanĝi grandon.",
   "ok"        : "Bone",
   "settings": "Agordoj",
   "settings-title": "Inventory Organizer",

@@ -17,6 +17,8 @@
   "color"     : "Vaihda väriä klikkaamalla",
   "color-title": "Säiliön väri",
   "color-reset": "Takaisin säiliön omaan väriin",
+  "grip": "Vedä muuttaaksesi ikkunan kokoa.\nNapsautus — lukitse koko: ikkuna pitää tämän korkeuden, vaikka paikkoja olisi vähemmän.",
+  "grip-fixed": "Koko lukittu: ikkuna pitää tämän korkeuden, vaikka paikkoja olisi vähemmän.\nNapsautus — korkeus taas paikkojen mukaan, vedä — muuta kokoa.",
   "ok"        : "OK",
   "settings": "Asetukset",
   "settings-title": "Inventory Organizer",

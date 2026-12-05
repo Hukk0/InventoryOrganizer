@@ -17,6 +17,8 @@
   "color"     : "Klik for at ændre farven",
   "color-title": "Beholderfarve",
   "color-reset": "Tilbage til beholderens egen farve",
+  "grip": "Træk for at ændre vinduets størrelse.\nKlik — lås størrelsen: vinduet beholder denne højde, selv med færre pladser.",
+  "grip-fixed": "Størrelsen er låst: vinduet beholder denne højde, selv med færre pladser.\nKlik — højden følger pladserne igen, træk — ændr størrelse.",
   "ok"        : "OK",
   "settings": "Indstillinger",
   "settings-title": "Inventory Organizer",

@@ -17,6 +17,8 @@
   "color"     : "Kliknij, aby zmienić kolor",
   "color-title": "Kolor pojemnika",
   "color-reset": "Powrót do własnego koloru pojemnika",
+  "grip": "Przeciągnij, aby zmienić rozmiar okna.\nKlik — zablokuj rozmiar: okno zachowa tę wysokość nawet przy mniejszej liczbie miejsc.",
+  "grip-fixed": "Rozmiar zablokowany: okno zachowuje tę wysokość nawet przy mniejszej liczbie miejsc.\nKlik — wysokość znów według miejsc, przeciągnij — zmień rozmiar.",
   "ok"        : "OK",
   "settings": "Ustawienia",
   "settings-title": "Inventory Organizer",

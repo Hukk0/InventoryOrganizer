@@ -17,6 +17,8 @@
   "color"     : "Smelltu til að breyta litnum",
   "color-title": "Litur íláts",
   "color-reset": "Aftur í eigin lit ílátsins",
+  "grip": "Dragðu til að breyta stærð gluggans.\nSmellur — festa stærðina: glugginn heldur þessari hæð þótt reitirnir séu færri.",
+  "grip-fixed": "Stærð fest: glugginn heldur þessari hæð þótt reitirnir séu færri.\nSmellur — hæðin fylgir reitunum aftur, dragðu — breyta stærð.",
   "ok"        : "Í lagi",
   "settings": "Stillingar",
   "settings-title": "Inventory Organizer",
