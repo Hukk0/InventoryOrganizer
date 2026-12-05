@@ -140,7 +140,7 @@ public class GuiDialogMergedInventory : GuiDialogGeneric
 		int savedRows = capi.Settings.Int[RowsKey];
 		int num = (savedCols > 0) ? GameMath.Clamp(savedCols, MinCols, Math.Max(MinCols, count)) : ((count > 81) ? 18 : 9);
 		int num2 = Math.Max(1, (count + num - 1) / num);
-		int rows = (savedRows > 0) ? Math.Min(savedRows, num2) : Math.Min(num2, 9);
+		int rows = (savedRows > 0) ? savedRows : Math.Min(num2, 9);
 		shownCols = num;
 		shownRows = rows;
 		shownScroll = num2 > rows;
@@ -297,8 +297,7 @@ public class GuiDialogMergedInventory : GuiDialogGeneric
 				break;
 			}
 		}
-		int shown = Math.Min(rows, Math.Max(1, (count + cols - 1) / cols));
-		if (cols != shownCols || shown != shownRows)
+		if (cols != shownCols || rows != shownRows)
 		{
 			capi.Settings.Int[ColsKey] = cols;
 			capi.Settings.Int[RowsKey] = rows;
