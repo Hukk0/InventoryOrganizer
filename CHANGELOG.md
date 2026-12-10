@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.2
+
+- Fixed a crash with AutoLoot Reforged when looting a dead creature with the "crafting grid as inventory slots" setting on.
+
 ## 2.1.1
 
 - A click on the resize corner of the merged window fixes its size: the corner turns gold and the window keeps its height even when it has fewer slots, so the list of containers on the left stays long. Another click returns to the old behavior. Thanks to Tildemancer for the idea.
