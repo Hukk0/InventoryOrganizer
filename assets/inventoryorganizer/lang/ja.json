@@ -25,7 +25,7 @@
   "settings-tweaks": "インベントリの改善",
   "settings-merged": "統合ウィンドウ",
   "setting-refillhand": "手持ちを補充",
-  "setting-refillhand-hover": "ホットバーで選択中のスロットのスタックがなくなると、バックパックの同じアイテムが代わりに入ります。",
+  "setting-refillhand-hover": "ホットバーで選択中のスロットのスタックがなくなると、同じアイテムが代わりに入ります。",
   "setting-replacetools": "壊れた道具を交換",
   "setting-replacetools-hover": "手に持った道具が壊れると、同じ種類の道具が代わりに入ります。",
   "setting-ctrlclick": "Ctrl+クリックですべて移動",

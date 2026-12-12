@@ -25,7 +25,7 @@
   "settings-tweaks": "Inventarieförbättringar",
   "settings-merged": "Sammanslaget fönster",
   "setting-refillhand": "Fyll på handen",
-  "setting-refillhand-hover": "När högen i den valda snabbplatsen tar slut tar samma föremål från ryggsäcken dess plats.",
+  "setting-refillhand-hover": "När högen i den valda snabbplatsen tar slut tar samma föremål dess plats.",
   "setting-replacetools": "Byt ut trasiga verktyg",
   "setting-replacetools-hover": "När verktyget i handen går sönder tar ett av samma slag dess plats.",
   "setting-ctrlclick": "Ctrl+klick flyttar allt",

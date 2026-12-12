@@ -25,7 +25,7 @@
   "settings-tweaks": "Ajustes do inventário",
   "settings-merged": "Janela combinada",
   "setting-refillhand": "Reabastecer a mão",
-  "setting-refillhand-hover": "Quando a pilha no espaço selecionado da barra acaba, o mesmo item da mochila toma o lugar.",
+  "setting-refillhand-hover": "Quando a pilha no espaço selecionado da barra acaba, o mesmo item toma o lugar.",
   "setting-replacetools": "Substituir ferramentas quebradas",
   "setting-replacetools-hover": "Quando a ferramenta na mão quebra, outra do mesmo tipo toma o lugar.",
   "setting-ctrlclick": "Ctrl+clique move tudo",

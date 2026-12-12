@@ -25,7 +25,7 @@
   "settings-tweaks": "Envanter iyileştirmeleri",
   "settings-merged": "Birleşik pencere",
   "setting-refillhand": "Eli doldur",
-  "setting-refillhand-hover": "Hızlı çubuğun seçili yuvasındaki yığın bittiğinde, yerine sırt çantasından aynı eşya gelir.",
+  "setting-refillhand-hover": "Hızlı çubuğun seçili yuvasındaki yığın bittiğinde, yerine aynı eşya gelir.",
   "setting-replacetools": "Kırık aletleri değiştir",
   "setting-replacetools-hover": "Eldeki alet kırıldığında, yerine aynı türden bir alet gelir.",
   "setting-ctrlclick": "Ctrl+tık hepsini taşır",

@@ -25,7 +25,7 @@
   "settings-tweaks": "Inventory tweaks",
   "settings-merged": "Merged window",
   "setting-refillhand": "Refill the hand",
-  "setting-refillhand-hover": "When the stack in the selected hotbar slot runs out, the same item from the backpack takes its place.",
+  "setting-refillhand-hover": "When the stack in the selected hotbar slot runs out, the same item takes its place.",
   "setting-replacetools": "Replace broken tools",
   "setting-replacetools-hover": "When the tool in hand breaks, one of the same kind takes its place.",
   "setting-ctrlclick": "Ctrl+click moves all",

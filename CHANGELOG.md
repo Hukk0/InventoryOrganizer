@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.1
+
+- The Quick stack and Restock buttons flash green too when they have moved something. The Sort button now flashes only if something changed place.
+- The hand refill now looks in the hotbar first, then in the backpack, then in the crafting grid, and takes the smallest stack there, so leftovers run out sooner and free their slots. Broken tools are replaced in the same order.
+
 ## 2.2.0
 
 - Crafting grid as inventory slots: items taken from crates, piles and shelves now go into the grid too when the last free slot is filled. Before, only picked up items did.

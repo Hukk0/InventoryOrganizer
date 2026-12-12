@@ -21,38 +21,40 @@ public static class QuickStacker
 {
 	private static readonly string[] PlayerInventories = { "hotbar", "backpack" };
 
-	public static void QuickStack(ICoreClientAPI api, InventoryBase inventory)
+	/// <param name="done">Вызывается после переноса, только если что-то действительно перенеслось.</param>
+	public static void QuickStack(ICoreClientAPI api, InventoryBase inventory, Action done)
 	{
-		RunSynced(api, inventory, (a, inv) => Deposit(a, inv, all: false));
+		RunSynced(api, inventory, (a, inv) => Deposit(a, inv, all: false), done);
 	}
 
 	/// <summary>«Выложить всё»: всё из хотбара и рюкзака, кроме закреплённых слотов.</summary>
-	public static void DepositAll(ICoreClientAPI api, InventoryBase inventory)
+	public static void DepositAll(ICoreClientAPI api, InventoryBase inventory, Action done)
 	{
-		RunSynced(api, inventory, (a, inv) => Deposit(a, inv, all: true));
+		RunSynced(api, inventory, (a, inv) => Deposit(a, inv, all: true), done);
 	}
 
-	public static void Restock(ICoreClientAPI api, InventoryBase inventory)
+	public static void Restock(ICoreClientAPI api, InventoryBase inventory, Action done)
 	{
-		RunSynced(api, inventory, Refill);
+		RunSynced(api, inventory, Refill, done);
 	}
 
-	public static void TakeAll(ICoreClientAPI api, InventoryBase inventory)
+	public static void TakeAll(ICoreClientAPI api, InventoryBase inventory, Action done)
 	{
-		RunSynced(api, inventory, Withdraw);
+		RunSynced(api, inventory, Withdraw, done);
 	}
 
-	private static void RunSynced(ICoreClientAPI api, InventoryBase inventory, Action<ICoreClientAPI, InventoryBase> action)
+	private static void RunSynced(ICoreClientAPI api, InventoryBase inventory, System.Func<ICoreClientAPI, InventoryBase, bool> action, Action done)
 	{
 		// как сортировка: решение зависит от содержимого сундуков, поэтому ждём актуальные данные,
 		// а после — запрашиваем их снова, чтобы выровнять всё, что могло разойтись с сервером
 		InventorySync.RunWhenSynced(api, inventory, delegate
 		{
-			if (api.World.Player?.InventoryManager != null)
-			{
-				action(api, inventory);
-			}
+			bool moved = api.World.Player?.InventoryManager != null && action(api, inventory);
 			InventorySync.RequestContents(api, inventory);
+			if (moved)
+			{
+				done();
+			}
 		});
 	}
 
@@ -88,13 +90,13 @@ public static class QuickStacker
 		return list;
 	}
 
-	private static void Deposit(ICoreClientAPI api, InventoryBase inventory, bool all)
+	private static bool Deposit(ICoreClientAPI api, InventoryBase inventory, bool all)
 	{
 		IPlayerInventoryManager manager = api.World.Player.InventoryManager;
 		List<InventoryBase> targets = Containers(api, inventory, put: true);
 		if (targets.Count == 0)
 		{
-			return;
+			return false;
 		}
 		HashSet<AssetLocation> codes = new HashSet<AssetLocation>();
 		foreach (InventoryBase inv in targets)
@@ -109,8 +111,9 @@ public static class QuickStacker
 		}
 		if (!all && codes.Count == 0)
 		{
-			return;
+			return false;
 		}
+		bool moved = false;
 		// a container's empty locked slots stay empty, except for an item that container already holds (its locked
 		// stacks may always be topped up)
 		List<ItemSlot> lockedEmpty = targets.SelectMany(inv => inv).Where(s => s != null && s.Empty && SlotLocks.IsLocked(s)).ToList();
@@ -119,12 +122,15 @@ public static class QuickStacker
 		{
 			if (slot.Itemstack?.Collectible?.Code != null && !SlotLocks.IsLocked(slot) && (all || codes.Contains(slot.Itemstack.Collectible.Code)))
 			{
+				int before = slot.StackSize;
 				Transfer(api, slot, targets, Skip(slot.Itemstack));
+				moved |= slot.StackSize != before;
 			}
 		}
+		return moved;
 	}
 
-	private static void Withdraw(ICoreClientAPI api, InventoryBase inventory)
+	private static bool Withdraw(ICoreClientAPI api, InventoryBase inventory)
 	{
 		IPlayerInventoryManager manager = api.World.Player.InventoryManager;
 		List<InventoryBase> targets = PlayerInventories
@@ -147,20 +153,24 @@ public static class QuickStacker
 				}
 			}
 		}
+		bool moved = false;
 		foreach (InventoryBase chest in Containers(api, inventory, put: false))
 		{
 			foreach (ItemSlot slot in chest.ToList())
 			{
 				if (slot != null && !slot.Empty && !SlotLocks.IsLocked(slot))
 				{
+					int before = slot.StackSize;
 					KeepSlots.GiveWithGrid(api.World.Player, slot);
 					Transfer(api, slot, targets, new List<ItemSlot>(skip));
+					moved |= slot.StackSize != before;
 				}
 			}
 		}
+		return moved;
 	}
 
-	private static void Refill(ICoreClientAPI api, InventoryBase inventory)
+	private static bool Refill(ICoreClientAPI api, InventoryBase inventory)
 	{
 		IPlayer player = api.World.Player;
 		IPlayerInventoryManager manager = player.InventoryManager;
@@ -168,6 +178,7 @@ public static class QuickStacker
 			.SelectMany(inv => inv)
 			.Where(slot => slot != null && !SlotLocks.IsLocked(slot))
 			.ToList();
+		bool moved = false;
 		foreach (ItemSlot target in PlayerSlots(api.World.Player))
 		{
 			foreach (ItemSlot source in sources)
@@ -181,9 +192,10 @@ public static class QuickStacker
 				{
 					continue;
 				}
-				Move(api, player, source, target, space);
+				moved |= Move(api, player, source, target, space);
 			}
 		}
+		return moved;
 	}
 
 	/// <summary>Сколько ещё влезет в непустой слот (для пустого — 0: пополняем только стопки).</summary>

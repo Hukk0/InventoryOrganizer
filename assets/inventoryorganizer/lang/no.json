@@ -25,7 +25,7 @@
   "settings-tweaks": "Inventarforbedringer",
   "settings-merged": "Samlet vindu",
   "setting-refillhand": "Fyll på hånden",
-  "setting-refillhand-hover": "Når stabelen i den valgte plassen i hurtiglinjen går tom, tar samme gjenstand fra ryggsekken plassen.",
+  "setting-refillhand-hover": "Når stabelen i den valgte plassen i hurtiglinjen går tom, tar samme gjenstand plassen.",
   "setting-replacetools": "Erstatt ødelagte verktøy",
   "setting-replacetools-hover": "Når verktøyet i hånden går i stykker, tar et av samme slag plassen.",
   "setting-ctrlclick": "Ctrl+klikk flytter alt",

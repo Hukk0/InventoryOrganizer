@@ -25,7 +25,7 @@
   "settings-tweaks": "Ajustements d'inventaire",
   "settings-merged": "Fenêtre fusionnée",
   "setting-refillhand": "Remplir la main",
-  "setting-refillhand-hover": "Quand la pile de l'emplacement sélectionné de la barre rapide est épuisée, le même objet du sac à dos prend sa place.",
+  "setting-refillhand-hover": "Quand la pile de l'emplacement sélectionné de la barre rapide est épuisée, le même objet prend sa place.",
   "setting-replacetools": "Remplacer les outils cassés",
   "setting-replacetools-hover": "Quand l'outil en main se casse, un outil du même type prend sa place.",
   "setting-ctrlclick": "Ctrl+clic déplace tout",

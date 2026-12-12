@@ -53,14 +53,17 @@ public static class Sorter
 	/// Объединяет неполные стопки, потом раскладывает предметы по порядку. Что какой слот примет, узнаём заранее
 	/// (CanHold) и строим план, который выполним целиком (SortPlan), а не пробуем и оставляем на месте при отказе.
 	/// </summary>
-	public static void Sort(this IInventory inventory, IComparer<ItemStack> comparer, ICoreClientAPI api)
+	/// <returns>Изменилось ли что-нибудь.</returns>
+	public static bool Sort(this IInventory inventory, IComparer<ItemStack> comparer, ICoreClientAPI api)
 	{
 		List<ItemSlot> slots = SortableSlots(inventory);
 		IClientPlayer player = api.World.Player;
+		bool changed = false;
 		if (player?.InventoryManager == null || slots.Count < 2)
 		{
-			return;
+			return false;
 		}
+		int[] slotOrder = Enumerable.Range(0, slots.Count).OrderBy(i => Special(slots[i]) ? 0 : 1).ToArray();
 		Merge();
 		int[] start = Enumerable.Range(0, slots.Count).Where(i => !slots[i].Empty).ToArray();
 		ItemSlot[] holders = start.Select(i => slots[i]).ToArray();
@@ -79,20 +82,21 @@ public static class Sorter
 			classOf[i] = known;
 		}
 		bool[][] accepts = holders.Select((h, i) => samples.Select((s, k) => classOf[start[i]] == k || (h.StackSize <= s.MaxSlotStackSize && s.CanHold(h))).ToArray()).ToArray();
-		// Enumerable.Order сохраняет прежний порядок одинаковых предметов
-		int[] order = Enumerable.Range(0, start.Length).OrderBy(i => holders[i].Itemstack, comparer).ToArray();
-		int[] slotOrder = Enumerable.Range(0, slots.Count).OrderBy(i => Special(slots[i]) ? 0 : 1).ToArray();
+		// одинаковые предметы — в том порядке, в каком занимаем слоты, чтобы не менять их местами впустую
+		int[] order = Enumerable.Range(0, start.Length).OrderBy(i => holders[i].Itemstack, comparer).ThenBy(i => System.Array.IndexOf(slotOrder, start[i])).ToArray();
 		int[] target = SortPlan.Build(order, start, classOf, accepts, slotOrder);
 		SortPlan.Run(target, start, slotOrder, (item, slot) => accepts[item][classOf[slot]], Swap);
+		return changed;
 
+		// доливаем в том же порядке, в каком потом занимаем слоты: иначе стопки пришлось бы менять местами обратно
 		void Merge()
 		{
 			for (int i = 0; i < slots.Count; i++)
 			{
-				ItemSlot into = slots[i];
+				ItemSlot into = slots[slotOrder[i]];
 				for (int j = i + 1; j < slots.Count && !into.Empty; j++)
 				{
-					ItemSlot from = slots[j];
+					ItemSlot from = slots[slotOrder[j]];
 					if (!from.Empty && from.Itemstack.Collectible == into.Itemstack.Collectible && into.CanTakeFrom(from))
 					{
 						Move(from, into);
@@ -114,6 +118,7 @@ public static class Sorter
 			{
 				return false;
 			}
+			changed = true;
 			// через блок-сущность сундука, как ванильный диалог: сервер проверит дальность и при отказе пришлёт откат
 			InventorySync.SendPacket(api, from.Inventory.InvNetworkUtil.GetFlipSlotsPacket(to.Inventory, to.Inventory.GetSlotId(to), from.Inventory.GetSlotId(from)));
 			return true;
@@ -125,7 +130,9 @@ public static class Sorter
 			{
 				ActingPlayer = player
 			};
+			int before = from.StackSize;
 			InventorySync.SendPacket(api, player.InventoryManager.TryTransferTo(from, to, ref op));
+			changed |= from.StackSize != before;
 		}
 	}
 }

@@ -25,7 +25,7 @@
   "settings-tweaks": "Vylepšenia inventára",
   "settings-merged": "Zlúčené okno",
   "setting-refillhand": "Dopĺňať ruku",
-  "setting-refillhand-hover": "Keď sa kôpka vo vybranom slote rýchlej lišty minie, nahradí ju rovnaký predmet z batohu.",
+  "setting-refillhand-hover": "Keď sa kôpka vo vybranom slote rýchlej lišty minie, nahradí ju rovnaký predmet.",
   "setting-replacetools": "Nahrádzať rozbité nástroje",
   "setting-replacetools-hover": "Keď sa nástroj v ruke rozbije, nahradí ho nástroj rovnakého druhu.",
   "setting-ctrlclick": "Ctrl+klik presunie všetko",

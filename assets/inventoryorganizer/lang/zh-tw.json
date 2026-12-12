@@ -25,7 +25,7 @@
   "settings-tweaks": "物品欄改進",
   "settings-merged": "合併視窗",
   "setting-refillhand": "自動補手",
-  "setting-refillhand-hover": "快捷列所選格子的物品堆用完時，背包中的同種物品會補上。",
+  "setting-refillhand-hover": "快捷列所選格子的物品堆用完時，同種物品會補上。",
   "setting-replacetools": "替換損壞的工具",
   "setting-replacetools-hover": "手中的工具損壞時，同類工具會補上。",
   "setting-ctrlclick": "Ctrl+點擊移動全部",

@@ -25,7 +25,7 @@
   "settings-tweaks": "Побољшања инвентара",
   "settings-merged": "Спојени прозор",
   "setting-refillhand": "Допуњавај руку",
-  "setting-refillhand-hover": "Када се гомила у изабраном слоту траке потроши, њено место заузима исти предмет из ранца.",
+  "setting-refillhand-hover": "Када се гомила у изабраном слоту траке потроши, њено место заузима исти предмет.",
   "setting-replacetools": "Мењај поломљене алате",
   "setting-replacetools-hover": "Када се алат у руци поломи, његово место заузима алат исте врсте.",
   "setting-ctrlclick": "Ctrl+клик премешта све",

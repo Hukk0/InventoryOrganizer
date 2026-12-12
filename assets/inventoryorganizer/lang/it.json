@@ -25,7 +25,7 @@
   "settings-tweaks": "Migliorie dell'inventario",
   "settings-merged": "Finestra unita",
   "setting-refillhand": "Riempi la mano",
-  "setting-refillhand-hover": "Quando la pila nello slot selezionato della barra rapida finisce, lo stesso oggetto dallo zaino prende il suo posto.",
+  "setting-refillhand-hover": "Quando la pila nello slot selezionato della barra rapida finisce, lo stesso oggetto prende il suo posto.",
   "setting-replacetools": "Sostituisci attrezzi rotti",
   "setting-replacetools-hover": "Quando l'attrezzo in mano si rompe, uno dello stesso tipo prende il suo posto.",
   "setting-ctrlclick": "Ctrl+clic sposta tutto",

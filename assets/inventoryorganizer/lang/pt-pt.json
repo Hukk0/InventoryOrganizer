@@ -25,7 +25,7 @@
   "settings-tweaks": "Ajustes do inventário",
   "settings-merged": "Janela unida",
   "setting-refillhand": "Reabastecer a mão",
-  "setting-refillhand-hover": "Quando a pilha na ranhura selecionada da barra rápida acaba, o mesmo objeto da mochila toma o seu lugar.",
+  "setting-refillhand-hover": "Quando a pilha na ranhura selecionada da barra rápida acaba, o mesmo objeto toma o seu lugar.",
   "setting-replacetools": "Substituir ferramentas partidas",
   "setting-replacetools-hover": "Quando a ferramenta na mão se parte, outra do mesmo tipo toma o seu lugar.",
   "setting-ctrlclick": "Ctrl+clique move tudo",

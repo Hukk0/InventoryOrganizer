@@ -25,7 +25,7 @@
   "settings-tweaks": "Leltárfejlesztések",
   "settings-merged": "Egyesített ablak",
   "setting-refillhand": "Kéz feltöltése",
-  "setting-refillhand-hover": "Ha a gyorssáv kiválasztott helyén elfogy a halom, a hátizsákból ugyanaz a tárgy kerül a helyére.",
+  "setting-refillhand-hover": "Ha a gyorssáv kiválasztott helyén elfogy a halom, ugyanaz a tárgy kerül a helyére.",
   "setting-replacetools": "Törött eszközök cseréje",
   "setting-replacetools-hover": "Ha a kézben lévő eszköz eltörik, egy ugyanolyan fajta kerül a helyére.",
   "setting-ctrlclick": "Ctrl+kattintás mindent áthelyez",

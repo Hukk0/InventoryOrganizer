@@ -25,7 +25,7 @@
   "settings-tweaks": "Usprawnienia ekwipunku",
   "settings-merged": "Połączone okno",
   "setting-refillhand": "Uzupełniaj rękę",
-  "setting-refillhand-hover": "Gdy stos w wybranym slocie paska się skończy, jego miejsce zajmuje ten sam przedmiot z plecaka.",
+  "setting-refillhand-hover": "Gdy stos w wybranym slocie paska się skończy, jego miejsce zajmuje ten sam przedmiot.",
   "setting-replacetools": "Wymieniaj zepsute narzędzia",
   "setting-replacetools-hover": "Gdy narzędzie w ręce się zepsuje, jego miejsce zajmuje narzędzie tego samego rodzaju.",
   "setting-ctrlclick": "Ctrl+klik przenosi wszystko",

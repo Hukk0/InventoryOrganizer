@@ -237,8 +237,8 @@ public static class InventoryTweaks
 		{
 			return;
 		}
-		ItemSlot source = HandSources(player, hand).FirstOrDefault(s => s.Itemstack.Collectible == stack.Collectible
-			&& stack.Equals(api.World, s.Itemstack, GlobalConstants.IgnoredStackAttributes));
+		ItemSlot source = Smallest(HandSources(player, hand).Where(s => s.Itemstack.Collectible == stack.Collectible
+			&& stack.Equals(api.World, s.Itemstack, GlobalConstants.IgnoredStackAttributes)));
 		if (source != null)
 		{
 			Move(player, source, hand, Math.Min(missing, source.StackSize));
@@ -251,7 +251,16 @@ public static class InventoryTweaks
 		{
 			return null;
 		}
-		return (config.KeepHandFull ? HandSources(player, hand) : SourceSlots(player, hand)).FirstOrDefault(s => s.Itemstack.Collectible == collectible);
+		return Smallest((config.KeepHandFull ? HandSources(player, hand) : OwnHandSources(player, hand)).Where(s => s.Itemstack.Collectible == collectible));
+	}
+
+	/// <summary>
+	/// Самая маленькая стопка из первого по очереди места, где такие есть (хотбар, рюкзак, сетка крафта): остатки
+	/// заканчиваются первыми и освобождают слоты.
+	/// </summary>
+	private static ItemSlot Smallest(IEnumerable<ItemSlot> sources)
+	{
+		return sources.GroupBy(s => s.Inventory).FirstOrDefault()?.OrderBy(s => s.StackSize).First();
 	}
 
 	/// <summary>Игрок держит предмет на курсоре мыши (перекладывает что-то в окне).</summary>
@@ -263,12 +272,22 @@ public static class InventoryTweaks
 	/// <summary>Для «держать полной»: другие слоты хотбара, потом рюкзак, потом открытые сундуки (кроме запертых); закреплённые слоты не трогаем.</summary>
 	private static IEnumerable<ItemSlot> HandSources(IPlayer player, ItemSlot hand)
 	{
-		IEnumerable<ItemSlot> chests = player.InventoryManager.OpenedInventories
+		return OwnHandSources(player, hand).Concat(ChestSources(player, hand));
+	}
+
+	/// <summary>Откуда пополнять руку и брать замену инструменту: другие слоты хотбара, потом рюкзак, потом сетка крафта.</summary>
+	private static IEnumerable<ItemSlot> OwnHandSources(IPlayer player, ItemSlot hand)
+	{
+		return PlayerSlots(player, "hotbar").Concat(PlayerSlots(player, "backpack")).Concat(KeepSlots.GridSlots(player))
+			.Where(s => s != hand && !s.Empty && !SlotLocks.IsLocked(s));
+	}
+
+	private static IEnumerable<ItemSlot> ChestSources(IPlayer player, ItemSlot hand)
+	{
+		return player.InventoryManager.OpenedInventories
 			.Where(inv => !(inv is InventoryBasePlayer) && !(inv is MergedInventory) && !inv.TakeLocked)
 			.SelectMany(inv => inv)
 			.Where(s => s != null && s != hand && !s.Empty && !SlotLocks.IsLocked(s));
-		IEnumerable<ItemSlot> own(string name) => PlayerSlots(player, name).Where(s => s != hand && !s.Empty && !SlotLocks.IsLocked(s));
-		return own("hotbar").Concat(own("backpack")).Concat(KeepSlots.GridSlots(player).Where(s => s != hand && !s.Empty)).Concat(chests);
 	}
 
 	/// <summary>Тот же инструмент, иначе того же класса (медная кирка → железная), иначе любой того же типа.</summary>
@@ -278,7 +297,7 @@ public static class InventoryTweaks
 		{
 			return null;
 		}
-		List<ItemSlot> same = SourceSlots(player, hand).Where(s => s.Itemstack.Collectible?.Tool == tool.Tool).ToList();
+		List<ItemSlot> same = OwnHandSources(player, hand).Where(s => s.Itemstack.Collectible?.Tool == tool.Tool).ToList();
 		return same.FirstOrDefault(s => s.Itemstack.Collectible == tool)
 			?? same.FirstOrDefault(s => s.Itemstack.Collectible.GetType() == tool.GetType())
 			?? same.FirstOrDefault();

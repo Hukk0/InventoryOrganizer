@@ -25,7 +25,7 @@
   "settings-tweaks": "인벤토리 개선",
   "settings-merged": "통합 창",
   "setting-refillhand": "손 채우기",
-  "setting-refillhand-hover": "단축바에서 선택한 슬롯의 묶음이 떨어지면 배낭의 같은 아이템이 그 자리를 채웁니다.",
+  "setting-refillhand-hover": "단축바에서 선택한 슬롯의 묶음이 떨어지면 같은 아이템이 그 자리를 채웁니다.",
   "setting-replacetools": "부서진 도구 교체",
   "setting-replacetools-hover": "손에 든 도구가 부서지면 같은 종류의 도구가 그 자리를 채웁니다.",
   "setting-ctrlclick": "Ctrl+클릭으로 모두 이동",

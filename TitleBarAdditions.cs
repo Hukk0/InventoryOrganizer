@@ -345,6 +345,10 @@ public class TitleBarAdditions
 
 	private Icon sortIcon;
 
+	private Icon quickStackIcon;
+
+	private Icon restockIcon;
+
 	public static TitleBarAdditions For(GuiElementDialogTitleBar titleBar)
 	{
 		return table.GetValue(titleBar, (GuiElementDialogTitleBar x) => new TitleBarAdditions(x));
@@ -425,11 +429,11 @@ public class TitleBarAdditions
 		// список идёт справа налево от меню: в итоге [туда, сюда, сортировка, поиск]
 		if (canTake)
 		{
-			icons.Insert(0, new Icon(Icons.Restock, Restock, api, Lang.Get("inventoryorganizer:restock")));
+			icons.Insert(0, restockIcon = new Icon(Icons.Restock, Restock, api, Lang.Get("inventoryorganizer:restock")));
 		}
 		if (canPut)
 		{
-			icons.Insert(0, new Icon(Icons.QuickStack, QuickStack, api, Lang.Get("inventoryorganizer:quickstack")));
+			icons.Insert(0, quickStackIcon = new Icon(Icons.QuickStack, QuickStack, api, Lang.Get("inventoryorganizer:quickstack")));
 		}
 	}
 
@@ -438,8 +442,8 @@ public class TitleBarAdditions
 		Activate(api, dialog.Inventory, dialog);
 		// Как в сундуке: поиск, сортировка, сюда, туда, отсоединить все (слева направо).
 		icons.Insert(0, new Icon(Icons.Split, DetachAll, api, Lang.Get("inventoryorganizer:detachall")));
-		icons.Insert(1, new Icon(Icons.QuickStack, QuickStack, api, Lang.Get("inventoryorganizer:quickstack")));
-		icons.Insert(2, new Icon(Icons.Restock, Restock, api, Lang.Get("inventoryorganizer:restock")));
+		icons.Insert(1, quickStackIcon = new Icon(Icons.QuickStack, QuickStack, api, Lang.Get("inventoryorganizer:quickstack")));
+		icons.Insert(2, restockIcon = new Icon(Icons.Restock, Restock, api, Lang.Get("inventoryorganizer:restock")));
 		// leftmost, before the search: how the window shows things, not an action on items
 		if (ContainerColors.Enabled)
 		{
@@ -497,9 +501,13 @@ public class TitleBarAdditions
 		//    перезапишет всё, что у клиента разошлось с сервером.
 		InventorySync.RunWhenSynced(api, inv, delegate
 		{
-			inv.Sort(comparer, api);
+			// зелёная вспышка — только если что-то действительно переставили
+			bool changed = inv.Sort(comparer, api);
 			InventorySync.RequestContents(api, inv);
-			sortIcon.FlashDone(api);
+			if (changed)
+			{
+				sortIcon.FlashDone(api);
+			}
 		});
 	}
 
@@ -507,11 +515,11 @@ public class TitleBarAdditions
 	{
 		if (api.ModifierDown(Modifier.Shift))
 		{
-			QuickStacker.DepositAll(api, inventory);
+			QuickStacker.DepositAll(api, inventory, () => quickStackIcon?.FlashDone(api));
 		}
 		else
 		{
-			QuickStacker.QuickStack(api, inventory);
+			QuickStacker.QuickStack(api, inventory, () => quickStackIcon?.FlashDone(api));
 		}
 	}
 
@@ -519,11 +527,11 @@ public class TitleBarAdditions
 	{
 		if (api.ModifierDown(Modifier.Shift))
 		{
-			QuickStacker.TakeAll(api, inventory);
+			QuickStacker.TakeAll(api, inventory, () => restockIcon?.FlashDone(api));
 		}
 		else
 		{
-			QuickStacker.Restock(api, inventory);
+			QuickStacker.Restock(api, inventory, () => restockIcon?.FlashDone(api));
 		}
 	}
 

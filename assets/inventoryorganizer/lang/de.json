@@ -25,7 +25,7 @@
   "settings-tweaks": "Inventar-Tweaks",
   "settings-merged": "Vereintes Fenster",
   "setting-refillhand": "Hand nachfüllen",
-  "setting-refillhand-hover": "Wenn der Stapel im gewählten Schnellleistenplatz aufgebraucht ist, rückt derselbe Gegenstand aus dem Rucksack nach.",
+  "setting-refillhand-hover": "Wenn der Stapel im gewählten Schnellleistenplatz aufgebraucht ist, rückt derselbe Gegenstand nach.",
   "setting-replacetools": "Kaputte Werkzeuge ersetzen",
   "setting-replacetools-hover": "Wenn das Werkzeug in der Hand zerbricht, rückt eines derselben Art nach.",
   "setting-ctrlclick": "Strg+Klick verschiebt alles",

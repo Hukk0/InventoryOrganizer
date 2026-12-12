@@ -25,7 +25,7 @@
   "settings-tweaks": "تحسينات المخزون",
   "settings-merged": "النافذة المدمجة",
   "setting-refillhand": "إعادة ملء اليد",
-  "setting-refillhand-hover": "عندما ينفد الكوم في الخانة المحددة من شريط الوصول السريع، يحل محله العنصر نفسه من الحقيبة.",
+  "setting-refillhand-hover": "عندما ينفد الكوم في الخانة المحددة من شريط الوصول السريع، يحل محله العنصر نفسه.",
   "setting-replacetools": "استبدال الأدوات المكسورة",
   "setting-replacetools-hover": "عندما تنكسر الأداة التي في اليد، تحل محلها أداة من النوع نفسه.",
   "setting-ctrlclick": "Ctrl+نقر ينقل الكل",

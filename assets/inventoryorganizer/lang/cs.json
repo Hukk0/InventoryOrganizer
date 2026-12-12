@@ -25,7 +25,7 @@
   "settings-tweaks": "Vylepšení inventáře",
   "settings-merged": "Sloučené okno",
   "setting-refillhand": "Doplňovat ruku",
-  "setting-refillhand-hover": "Když dojde hromádka ve vybraném slotu rychlé lišty, nahradí ji stejný předmět z batohu.",
+  "setting-refillhand-hover": "Když dojde hromádka ve vybraném slotu rychlé lišty, nahradí ji stejný předmět.",
   "setting-replacetools": "Nahrazovat rozbité nástroje",
   "setting-replacetools-hover": "Když se nástroj v ruce rozbije, nahradí ho nástroj stejného druhu.",
   "setting-ctrlclick": "Ctrl+klik přesune vše",

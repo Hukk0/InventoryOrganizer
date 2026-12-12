@@ -25,7 +25,7 @@
   "settings-tweaks": "物品栏改进",
   "settings-merged": "合并窗口",
   "setting-refillhand": "自动补手",
-  "setting-refillhand-hover": "快捷栏所选格子的物品堆用完时，背包中的同种物品会补上。",
+  "setting-refillhand-hover": "快捷栏所选格子的物品堆用完时，同种物品会补上。",
   "setting-replacetools": "替换损坏的工具",
   "setting-replacetools-hover": "手中的工具损坏时，同类工具会补上。",
   "setting-ctrlclick": "Ctrl+点击移动全部",

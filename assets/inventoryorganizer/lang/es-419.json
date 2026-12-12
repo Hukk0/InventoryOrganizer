@@ -25,7 +25,7 @@
   "settings-tweaks": "Ajustes del inventario",
   "settings-merged": "Ventana unida",
   "setting-refillhand": "Rellenar la mano",
-  "setting-refillhand-hover": "Cuando la pila de la casilla seleccionada de la barra rápida se acaba, el mismo objeto de la mochila toma su lugar.",
+  "setting-refillhand-hover": "Cuando la pila de la casilla seleccionada de la barra rápida se acaba, el mismo objeto toma su lugar.",
   "setting-replacetools": "Reemplazar herramientas rotas",
   "setting-replacetools-hover": "Cuando la herramienta en la mano se rompe, otra del mismo tipo toma su lugar.",
   "setting-ctrlclick": "Ctrl+clic mueve todo",

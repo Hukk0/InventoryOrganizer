@@ -25,7 +25,7 @@
   "settings-tweaks": "ปรับแต่งช่องเก็บของ",
   "settings-merged": "หน้าต่างรวม",
   "setting-refillhand": "เติมของในมือ",
-  "setting-refillhand-hover": "เมื่อกองในช่องที่เลือกของแถบด่วนหมด ไอเทมเดียวกันจากกระเป๋าเป้จะมาแทนที่",
+  "setting-refillhand-hover": "เมื่อกองในช่องที่เลือกของแถบด่วนหมด ไอเทมเดียวกันจะมาแทนที่",
   "setting-replacetools": "เปลี่ยนเครื่องมือที่พัง",
   "setting-replacetools-hover": "เมื่อเครื่องมือในมือพัง เครื่องมือชนิดเดียวกันจะมาแทนที่",
   "setting-ctrlclick": "Ctrl+คลิก ย้ายทั้งหมด",

@@ -25,7 +25,7 @@
   "settings-tweaks": "Inventoriaus patobulinimai",
   "settings-merged": "Sujungtas langas",
   "setting-refillhand": "Papildyti ranką",
-  "setting-refillhand-hover": "Kai pasirinktame greitosios juostos langelyje krūvelė baigiasi, jos vietą užima toks pat daiktas iš kuprinės.",
+  "setting-refillhand-hover": "Kai pasirinktame greitosios juostos langelyje krūvelė baigiasi, jos vietą užima toks pat daiktas.",
   "setting-replacetools": "Keisti sulūžusius įrankius",
   "setting-replacetools-hover": "Kai rankoje esantis įrankis sulūžta, jo vietą užima tokios pat rūšies įrankis.",
   "setting-ctrlclick": "Ctrl+spustelėjimas perkelia viską",

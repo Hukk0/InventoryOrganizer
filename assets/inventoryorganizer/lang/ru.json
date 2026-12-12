@@ -25,7 +25,7 @@
   "settings-tweaks": "Твики инвентаря",
   "settings-merged": "Объединённое окно",
   "setting-refillhand": "Пополнять руку",
-  "setting-refillhand-hover": "Кончилась стопка в выбранном слоте хотбара — туда встаёт такой же предмет из рюкзака.",
+  "setting-refillhand-hover": "Кончилась стопка в выбранном слоте хотбара — туда встаёт такой же предмет.",
   "setting-replacetools": "Заменять сломанный инструмент",
   "setting-replacetools-hover": "Сломался инструмент в руке — встаёт такой же по типу.",
   "setting-ctrlclick": "Ctrl+клик переносит всё",

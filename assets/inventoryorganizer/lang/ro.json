@@ -25,7 +25,7 @@
   "settings-tweaks": "Îmbunătățiri de inventar",
   "settings-merged": "Fereastră unită",
   "setting-refillhand": "Reumple mâna",
-  "setting-refillhand-hover": "Când stiva din slotul selectat al barei rapide se termină, același obiect din rucsac îi ia locul.",
+  "setting-refillhand-hover": "Când stiva din slotul selectat al barei rapide se termină, același obiect îi ia locul.",
   "setting-replacetools": "Înlocuiește uneltele stricate",
   "setting-replacetools-hover": "Când unealta din mână se strică, una de același fel îi ia locul.",
   "setting-ctrlclick": "Ctrl+clic mută tot",
