@@ -259,7 +259,12 @@ public class MergedInventory : InventoryBase
 
 		private void SlotModified(int slotId)
 		{
-			parent.DidModifyItemSlot(Inventory[slotId]);
+			ItemSlot slot = Inventory[slotId];
+			// игра бросает исключение, если слот не из этого инвентаря (сундук уже убрали из окна)
+			if (slot != null && parent.GetSlotId(slot) >= 0)
+			{
+				parent.DidModifyItemSlot(slot);
+			}
 		}
 
 		private void SlotNotified(int slotId)
@@ -482,6 +487,10 @@ public class MergedInventory : InventoryBase
 	private void AddBag(BlockEntityGroundStorage be, int slot, InventoryBase inv, bool viewOnly)
 	{
 		int before = parts.Count;
+		if (inv == null || Find(inv) >= 0)
+		{
+			return;
+		}
 		AddPart(new IncludedInventory(this, be, slot, inv, api, count, viewOnly), open: true);
 		if (parts.Count != before)
 		{
@@ -504,13 +513,20 @@ public class MergedInventory : InventoryBase
 
 	public void AddFromDialog(GuiDialogBlockEntityInventory source)
 	{
-		AddPart(IncludedInventory.FromDialog(this, source, api, count), open: false);
+		// часть подписывается на события инвентаря при создании: вторую на тот же сундук не создаём
+		if (Find(source.Inventory) < 0)
+		{
+			AddPart(IncludedInventory.FromDialog(this, source, api, count), open: false);
+		}
 		UpdateDialog(api);
 	}
 
 	public void Add(BlockEntityOpenableContainer container)
 	{
-		AddPart(new IncludedInventory(this, container, api, count), open: true);
+		if (container.Inventory != null && Find(container.Inventory) < 0)
+		{
+			AddPart(new IncludedInventory(this, container, api, count), open: true);
+		}
 		UpdateDialog(api);
 	}
 
@@ -519,7 +535,10 @@ public class MergedInventory : InventoryBase
 		int num = count;
 		foreach (BlockEntityOpenableContainer container in containers)
 		{
-			AddPart(new IncludedInventory(this, container, api, count), open: true);
+			if (container.Inventory != null && Find(container.Inventory) < 0)
+			{
+				AddPart(new IncludedInventory(this, container, api, count), open: true);
+			}
 		}
 		if (count != num)
 		{
@@ -589,6 +608,10 @@ public class MergedInventory : InventoryBase
 
 	private bool HandleServerPacket(BlockEntityOpenableContainer container, int id, byte[] data)
 	{
+		if (container.Inventory == null)
+		{
+			return false;
+		}
 		long inWorldEllapsedMilliseconds = api.InWorldEllapsedMilliseconds;
 		if (inWorldEllapsedMilliseconds - lastPacketTime < 10 && id == lastPacketId)
 		{
@@ -741,7 +764,7 @@ public class MergedInventory : InventoryBase
 	{
 		// Ctrl+клик — все стопки предмета из всех сундуков окна, а не только из того, где кликнули
 		ItemSlot clicked = this[slotId];
-		if (clicked?.Itemstack != null && !clicked.Itemstack.Collectible.IsLiquid() && InventoryTweaks.WantsMoveAll(this, sourceSlot, op))
+		if (clicked?.Itemstack?.Collectible != null && !clicked.Itemstack.Collectible.IsLiquid() && InventoryTweaks.WantsMoveAll(this, sourceSlot, op))
 		{
 			InventoryTweaks.MoveAllOfKind(parts.Where(p => !p.ViewOnly && !p.Inventory.TakeLocked).SelectMany(p => p.Inventory), clicked, op.ActingPlayer ?? (Api as ICoreClientAPI)?.World.Player);
 			return null;

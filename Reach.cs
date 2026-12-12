@@ -51,6 +51,6 @@ public static class Reach
 
 	public static bool InRange(ICoreClientAPI api, BlockPos pos, float slack)
 	{
-		return DistanceTo(api, pos) <= api.World.Player.WorldData.PickingRange + slack;
+		return api.World.Player?.WorldData != null && DistanceTo(api, pos) <= api.World.Player.WorldData.PickingRange + slack;
 	}
 }

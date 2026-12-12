@@ -5,6 +5,7 @@ using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Config;
 using Vintagestory.Client.NoObf;
+using Vintagestory.Common;
 
 /// <summary>
 /// Две настройки (по умолчанию выключены):
@@ -16,10 +17,11 @@ using Vintagestory.Client.NoObf;
 ///      и при закрытом окне. Сам сервер в сетку ничего не кладёт (её GetBestSuitedSlot пустой), так что всё,
 ///      что должно попадать в сетку, кладём сами явными перемещениями:
 ///      Shift+клик и «Забрать всё» из сундука — сначала докладываем существующие стопки в хотбаре/рюкзаке,
-///      потом в сетку (сначала к таким же стопкам, потом в пустые слоты, если в хотбаре/рюкзаке их нет), остаток — как обычно;
+///      потом в сетку (сначала к таким же стопкам, потом в пустые слоты, если в хотбаре/рюкзаке остался один пустой или ни одного), остаток — как обычно;
 ///      подобранное с земли — сервер присылает «предмет пришёл в слот» (NotifySlot) раньше самого содержимого:
 ///      если слот был пуст (стопок такого предмета, куда доложить, не было), переносим новую стопку в сетку
-///      (к таким же стопкам — всегда, в пустые слоты сетки — только если в хотбаре/рюкзаке пустых не осталось).
+///      (к таким же стопкам — всегда, в пустые слоты сетки — только если в хотбаре/рюкзаке пустых не осталось);
+///      взятое из ящика, кучи и т.п. игра кладёт и на клиенте сразу — за такими слотами следим через TryGiveItemstack.
 ///    - Сетка участвует как источник в «Быстро сложить» / «Выложить всё», в пополнении руки и замене инструмента,
 ///      и как цель в «Пополнить» (QuickStacker, InventoryTweaks берут слоты через GridSlots).
 ///    - Горячие вещи в сетку не кладём (сервер выбросил бы их). При смерти сетка выпадает, как весь инвентарь.
@@ -46,7 +48,13 @@ public static class KeepSlots
 	/// <summary>Слоты, о которых сервер сказал «сюда пришёл предмет», пока их содержимое не дошло.</summary>
 	private class Pending
 	{
-		public ItemSlot Slot;
+		// Номер слота, а не сам слот: слоты рюкзаков игра создаёт заново, когда сервер присылает саму сумку,
+		// и старый объект слота инвентарю уже не принадлежит (работа с ним роняла игру).
+		public InventoryBase Inv;
+		public int SlotId;
+		/// <summary>Сколько слотов было в инвентаре: сменили сумку — номера сдвинулись, слежку бросаем.</summary>
+		public int SlotCount;
+		public ItemSlot Slot => Inv.Count == SlotCount ? Inv[SlotId] : null;
 		public long Until;
 		public long Changed;
 		public CollectibleObject LastCollectible;
@@ -56,6 +64,35 @@ public static class KeepSlots
 	}
 
 	private static readonly List<Pending> pending = new List<Pending>();
+
+	/// <summary>Следить за слотом (или продлить слежку, если уже следим; add = false — только продлить).</summary>
+	private static void Track(InventoryBase inv, int slotId, bool add)
+	{
+		long now = api.World.ElapsedMilliseconds;
+		Pending known = pending.FirstOrDefault(p => p.Inv == inv && p.SlotId == slotId);
+		if (known != null)
+		{
+			// ещё кусок в тот же слот, пока мы его ждём или только что перенесли — ждём дальше
+			known.Until = now + WatchMs;
+			known.Armed = true;
+		}
+		else if (add)
+		{
+			pending.Add(new Pending { Inv = inv, SlotId = slotId, SlotCount = inv.Count, Until = now + WatchMs, Changed = now });
+		}
+	}
+
+	/// <summary>В слот положили другой предмет (не подобранный) — больше за ним не следим.</summary>
+	public static void Forget(InventoryBase inv, int slotId)
+	{
+		pending.RemoveAll(p => p.Inv == inv && p.SlotId == slotId);
+	}
+
+	/// <summary>Слот ещё принадлежит своему инвентарю (слоты рюкзаков игра пересоздаёт).</summary>
+	public static bool Alive(ItemSlot slot)
+	{
+		return slot?.Inventory != null && slot.Inventory.GetSlotId(slot) >= 0;
+	}
 
 	public static void Setup(ICoreClientAPI capi)
 	{
@@ -122,7 +159,7 @@ public static class KeepSlots
 
 	private static bool Move(IPlayer player, ItemSlot source, ItemSlot target, int quantity)
 	{
-		if (source.Empty || quantity <= 0 || !target.CanTakeFrom(source))
+		if (source.Empty || quantity <= 0 || !Alive(source) || !Alive(target) || !target.CanTakeFrom(source))
 		{
 			return false;
 		}
@@ -141,9 +178,10 @@ public static class KeepSlots
 
 	/// <summary>
 	/// В сетку: сначала к таким же стопкам, потом (кроме mergeOnly) в пустые слоты —
-	/// но в пустые только когда в хотбаре и рюкзаке пустых слотов не осталось (onlyWhenFull, сетка — запасной карман).
+	/// но в пустые только когда в хотбаре и рюкзаке (не считая source) пустых слотов осталось не больше maxFree:
+	/// сетка — запасной карман.
 	/// </summary>
-	private static void IntoGrid(IPlayer player, ItemSlot source, bool mergeOnly, bool onlyWhenFull = true)
+	private static void IntoGrid(IPlayer player, ItemSlot source, bool mergeOnly, int maxFree = 0)
 	{
 		if (source.Empty || TooHot(source.Itemstack))
 		{
@@ -158,7 +196,7 @@ public static class KeepSlots
 			}
 			Move(player, source, slot, source.StackSize);
 		}
-		if (mergeOnly || source.Empty || (onlyWhenFull && OwnSlots(player).Any(s => s.Empty && s != source && s.CanHold(source))))
+		if (mergeOnly || source.Empty || OwnSlots(player).Count(s => s.Empty && s != source && s.CanHold(source)) > maxFree)
 		{
 			return;
 		}
@@ -190,7 +228,8 @@ public static class KeepSlots
 			}
 			Move(player, source, slot, source.StackSize);
 		}
-		IntoGrid(player, source, mergeOnly: false);
+		// последний пустой слот не занимаем: через него в сетку идёт подобранное (сервер кладёт только в хотбар и рюкзак)
+		IntoGrid(player, source, mergeOnly: false, maxFree: 1);
 	}
 
 	/// <summary>
@@ -212,7 +251,7 @@ public static class KeepSlots
 		}
 		IPlayer player = api.World.Player;
 		ItemSlot clicked = __instance[slotId];
-		if (!GridOn(player) || clicked?.Itemstack == null || !clicked.CanTake() || SlotLocks.IsLocked(clicked)
+		if (!GridOn(player) || clicked?.Itemstack?.Collectible == null || !clicked.CanTake() || SlotLocks.IsLocked(clicked)
 			|| clicked.Itemstack.Collectible.IsLiquid() || !(player.InventoryManager.MouseItemSlot?.Empty ?? true))
 		{
 			return true;
@@ -231,7 +270,7 @@ public static class KeepSlots
 			}
 			IntoGrid(player, clicked, mergeOnly: true);
 			TransferAway(player, clicked);
-			IntoGrid(player, clicked, mergeOnly: false, onlyWhenFull: false);
+			IntoGrid(player, clicked, mergeOnly: false, maxFree: int.MaxValue);
 			__result = null;
 			return false;
 		}
@@ -304,22 +343,42 @@ public static class KeepSlots
 		{
 			return;
 		}
-		long now = api.World.ElapsedMilliseconds;
-		lastNotify = now;
-		Pending known = pending.FirstOrDefault(p => p.Slot == slot);
-		if (known != null)
-		{
-			// ещё кусок в тот же слот, пока мы его ждём или только что перенесли — ждём дальше
-			known.Until = now + WatchMs;
-			known.Armed = true;
-			return;
-		}
+		lastNotify = api.World.ElapsedMilliseconds;
 		// сервер шлёт «пришло сюда» раньше содержимого: слот ещё пуст — значит, игра заняла пустой слот
 		// (доложить было некуда) — эту стопку и переносим в сетку, когда она дойдёт
 		// в руку (активный слот хотбара) — пусть остаётся в руке
-		if (slot.Empty && slot != api.World.Player.InventoryManager.ActiveHotbarSlot)
+		Track(inv, slotId, add: slot.Empty && slot != api.World.Player.InventoryManager.ActiveHotbarSlot);
+	}
+
+	/// <summary>
+	/// Взятое из ящика, кучи, с полки и т.п. (ПКМ по блоку): игра выполняет это и на клиенте, не дожидаясь сервера,
+	/// так что к приходу NotifySlot слот уже не пуст и OnNotified его пропускает. Запоминаем пустые слоты до выдачи
+	/// и следим за теми, что она заняла. В одиночной игре сервер в том же процессе — его вызовы не трогаем.
+	/// </summary>
+	[HarmonyPrefix]
+	[HarmonyPatch(typeof(PlayerInventoryManager), nameof(PlayerInventoryManager.TryGiveItemstack))]
+	public static void GivePrefix(PlayerInventoryManager __instance, out List<ItemSlot> __state)
+	{
+		IPlayer player = api?.World?.Player;
+		__state = player != null && __instance == player.InventoryManager && GridOn(player)
+			? OwnSlots(player).Where(s => s.Empty).ToList()
+			: null;
+	}
+
+	[HarmonyPostfix]
+	[HarmonyPatch(typeof(PlayerInventoryManager), nameof(PlayerInventoryManager.TryGiveItemstack))]
+	public static void GivePostfix(List<ItemSlot> __state)
+	{
+		if (__state == null)
 		{
-			pending.Add(new Pending { Slot = slot, Until = now + WatchMs, Changed = now });
+			return;
+		}
+		foreach (ItemSlot slot in __state)
+		{
+			if (!slot.Empty && Alive(slot) && slot != api.World.Player.InventoryManager.ActiveHotbarSlot)
+			{
+				Track(slot.Inventory, slot.Inventory.GetSlotId(slot), add: true);
+			}
 		}
 	}
 
@@ -351,7 +410,14 @@ public static class KeepSlots
 		long now = api.World.ElapsedMilliseconds;
 		foreach (Pending p in pending.ToList())
 		{
-			ItemStack stack = p.Slot.Itemstack;
+			ItemSlot slot = p.Slot;
+			ItemStack stack = slot?.Itemstack;
+			if (slot == null || (stack != null && p.LastCollectible != null && stack.Collectible != p.LastCollectible))
+			{
+				// сумку сменили, или в слоте уже другой предмет — это не то, что мы ждали
+				pending.Remove(p);
+				continue;
+			}
 			if (stack?.Collectible != p.LastCollectible || (stack?.StackSize ?? 0) != p.LastSize)
 			{
 				p.LastCollectible = stack?.Collectible;
@@ -368,15 +434,17 @@ public static class KeepSlots
 				continue;
 			}
 			// закреплённый слот и предмет в руке (активный слот хотбара) не трогаем
-			// закреплённый слот и предмет в руке (активный слот хотбара) не трогаем
-			if (SlotLocks.IsLocked(p.Slot) || p.Slot == player.InventoryManager.ActiveHotbarSlot)
+			if (SlotLocks.IsLocked(slot) || slot == player.InventoryManager.ActiveHotbarSlot)
 			{
 				pending.Remove(p);
 				continue;
 			}
 			p.Armed = false;
-			IntoGrid(player, p.Slot, mergeOnly: false);
-			if (!p.Slot.Empty)
+			IntoGrid(player, slot, mergeOnly: false);
+			// после переноса в слот может прийти уже другой предмет
+			p.LastCollectible = slot.Itemstack?.Collectible;
+			p.LastSize = slot.StackSize;
+			if (!slot.Empty)
 			{
 				// в сетке нет места — остаётся в инвентаре
 				pending.Remove(p);

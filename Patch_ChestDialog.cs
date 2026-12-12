@@ -29,9 +29,14 @@ public static class Patch_ChestDialog
 	public static bool BlockCloseInventory(Func<bool> action)
 	{
 		allowCloseInventory = false;
-		bool result = action();
-		allowCloseInventory = true;
-		return result;
+		try
+		{
+			return action();
+		}
+		finally
+		{
+			allowCloseInventory = true;
+		}
 	}
 
 	// Полный конструктор (со сдвигом номера пакета): через него идёт и короткий (сундуки),
@@ -49,6 +54,40 @@ public static class Patch_ChestDialog
 	public static void InventoryDialog_Ctor(GuiDialogBlockEntityInventory __instance)
 	{
 		current = __instance;
+	}
+
+	/// <summary>
+	/// Окно, которое уже открыто, игра создаёт «дубликатом»: без инвентаря и без шапки. Тогда current остался бы
+	/// висеть, и следующая чужая шапка (например, объединённого окна) получила бы кнопки этого пустого окна — вылет.
+	/// Поэтому после создания окна current забываем в любом случае, даже при исключении.
+	/// </summary>
+	[HarmonyFinalizer]
+	[HarmonyPatch(typeof(GuiDialogBlockEntityInventory), MethodType.Constructor, new Type[]
+	{
+		typeof(string),
+		typeof(InventoryBase),
+		typeof(BlockPos),
+		typeof(int),
+		typeof(int),
+		typeof(ICoreClientAPI)
+	})]
+	public static void InventoryDialog_CtorEnd()
+	{
+		current = null;
+	}
+
+	[HarmonyFinalizer]
+	[HarmonyPatch(typeof(GuiDialogCreatureContents), nameof(GuiDialogCreatureContents.Compose))]
+	public static void CreatureContents_ComposeEnd()
+	{
+		current = null;
+	}
+
+	[HarmonyFinalizer]
+	[HarmonyPatch(typeof(GuiDialogInventory), "ComposeSurvivalInvDialog")]
+	public static void PlayerInventoryDialogComposeEnd()
+	{
+		current = null;
 	}
 
 	/// <summary>Окно содержимого животного (седельные сумки и т.п.).</summary>

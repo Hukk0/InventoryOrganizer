@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.2.0
+
+- Crafting grid as inventory slots: items taken from crates, piles and shelves now go into the grid too when the last free slot is filled. Before, only picked up items did.
+- Items taken from chests now go into the grid when one free slot is left, so that slot stays free for picking things up.
+- Fixed a crash when opening a container that is already open, for example with quick Shift+right clicks.
+- Fixed a crash with the "crafting grid as inventory slots" setting when the backpack changed right after an item was picked up.
+- Shift+right click on a crate or pile: the item that was in your hand now comes back to it when you release Shift. Before, it stayed where the matching item had been, sometimes in the crafting grid.
+- Sorting now knows in advance what each slot accepts: special bags (ore bags, quivers) are filled with their own items first, and nothing is left out of place because a slot refused it. Partial stacks are merged before sorting. Of the same tools, weapons and armor, the least worn come first.
+- Sorting, quick stack and the hand refill no longer crash on items without data, such as items of a removed mod.
+
 ## 2.1.2
 
 - Fixed a crash with AutoLoot Reforged when looting a dead creature with the "crafting grid as inventory slots" setting on.

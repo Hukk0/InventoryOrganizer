@@ -91,6 +91,7 @@ public static class InventoryTweaks
 		lastSlot = null;
 		lastCollectible = null;
 		droppedFrom = null;
+		displaced.Clear();
 		try
 		{
 			config = capi.LoadModConfig<Config>(FileName) ?? capi.LoadModConfig<Config>("chestorganizerreborn.json") ?? new Config();
@@ -182,8 +183,10 @@ public static class InventoryTweaks
 		{
 			lastSlot = null;
 			lastCollectible = null;
+			displaced.Clear();
 			return;
 		}
+		ReturnToHand(player);
 		if (!slot.Empty)
 		{
 			lastSlot = slot;
@@ -225,6 +228,10 @@ public static class InventoryTweaks
 			return;
 		}
 		ItemStack stack = hand.Itemstack;
+		if (stack?.Collectible == null)
+		{
+			return;
+		}
 		int missing = stack.Collectible.MaxStackSize - stack.StackSize;
 		if (missing <= 0)
 		{
@@ -271,7 +278,7 @@ public static class InventoryTweaks
 		{
 			return null;
 		}
-		List<ItemSlot> same = SourceSlots(player, hand).Where(s => s.Itemstack.Collectible.Tool == tool.Tool).ToList();
+		List<ItemSlot> same = SourceSlots(player, hand).Where(s => s.Itemstack.Collectible?.Tool == tool.Tool).ToList();
 		return same.FirstOrDefault(s => s.Itemstack.Collectible == tool)
 			?? same.FirstOrDefault(s => s.Itemstack.Collectible.GetType() == tool.GetType())
 			?? same.FirstOrDefault();
@@ -288,7 +295,7 @@ public static class InventoryTweaks
 			return true;
 		}
 		ItemSlot clicked = __instance[slotId];
-		if (clicked?.Itemstack == null || clicked.Itemstack.Collectible.IsLiquid())
+		if (clicked?.Itemstack?.Collectible == null || clicked.Itemstack.Collectible.IsLiquid())
 		{
 			return true;
 		}
@@ -311,7 +318,8 @@ public static class InventoryTweaks
 		CollectibleObject collectible = clicked.Itemstack.Collectible;
 		foreach (ItemSlot slot in slots.ToList())
 		{
-			if (slot?.Itemstack?.Collectible != collectible || (slot != clicked && SlotLocks.IsLocked(slot)))
+			// перенос самой сумки пересоздаёт слоты рюкзака: старые объекты слотов пропускаем
+			if (slot?.Itemstack?.Collectible != collectible || (slot != clicked && SlotLocks.IsLocked(slot)) || !KeepSlots.Alive(slot))
 			{
 				continue;
 			}
@@ -502,7 +510,7 @@ public static class InventoryTweaks
 			return;
 		}
 		// с предметом, который сам кладётся на землю, игра сделает свою кучу — не мешаем
-		if (held != null && held.Collectible.HasBehavior<CollectibleBehaviorGroundStorable>())
+		if (held?.Collectible != null && held.Collectible.HasBehavior<CollectibleBehaviorGroundStorable>())
 		{
 			return;
 		}
@@ -524,7 +532,7 @@ public static class InventoryTweaks
 		HashSet<CollectibleObject> stored = new HashSet<CollectibleObject>();
 		foreach (ItemSlot slot in storage)
 		{
-			if (slot?.Itemstack != null)
+			if (slot?.Itemstack?.Collectible != null)
 			{
 				stored.Add(slot.Itemstack.Collectible);
 			}
@@ -542,10 +550,62 @@ public static class InventoryTweaks
 			return;
 		}
 		int id = inv.GetSlotId(best);
+		CollectibleObject held = hand.Itemstack?.Collectible;
+		CollectibleObject taken = best.Itemstack.Collectible;
 		object packet = id < 0 ? null : inv.TryFlipItems(id, hand);
-		if (packet != null)
+		if (packet == null)
 		{
-			InventorySync.SendPacket(api, packet);
+			return;
 		}
+		InventorySync.SendPacket(api, packet);
+		KeepSlots.Forget(inv, id);
+		if (held != null && hand.Inventory is InventoryBase handInv)
+		{
+			displaced.Add(new Displaced { HandInv = handInv, HandId = handInv.GetSlotId(hand), Inv = inv, Id = id, Count = inv.Count, Held = held, Taken = taken });
+		}
+	}
+
+	/// <summary>Предмет, который TakeMatching убрал из руки, чтобы взять подходящий к хранилищу.</summary>
+	private class Displaced
+	{
+		public InventoryBase HandInv;
+		public int HandId;
+		// где он теперь лежит (номер, а не слот: слоты рюкзаков игра пересоздаёт)
+		public InventoryBase Inv;
+		public int Id;
+		public int Count;
+		public CollectibleObject Held;
+		public CollectibleObject Taken;
+	}
+
+	private static readonly List<Displaced> displaced = new List<Displaced>();
+
+	/// <summary>
+	/// Shift отпущен — докладывать закончили: возвращаем в руку то, что там было, а остаток стопки — на её место.
+	/// Если игрок за это время сам что-то переложил, ничего не трогаем.
+	/// </summary>
+	private static void ReturnToHand(IPlayer player)
+	{
+		if (displaced.Count == 0 || player.Entity?.Controls.ShiftKey == true || Carrying(player))
+		{
+			return;
+		}
+		for (int i = displaced.Count - 1; i >= 0; i--)
+		{
+			Displaced d = displaced[i];
+			ItemSlot hand = d.HandInv[d.HandId];
+			ItemSlot place = d.Inv.Count == d.Count ? d.Inv[d.Id] : null;
+			if (hand == null || place?.Itemstack?.Collectible != d.Held || SlotLocks.IsLocked(hand)
+				|| (!hand.Empty && hand.Itemstack.Collectible != d.Taken))
+			{
+				continue;
+			}
+			object packet = d.Inv.TryFlipItems(d.Id, hand);
+			if (packet != null)
+			{
+				InventorySync.SendPacket(api, packet);
+			}
+		}
+		displaced.Clear();
 	}
 }

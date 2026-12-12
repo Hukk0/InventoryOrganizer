@@ -5,24 +5,6 @@ using Vintagestory.API.Common;
 
 public static class Sorter
 {
-	private class Comparer : IComparer<int>
-	{
-		private readonly IList<ItemSlot> slots;
-
-		private readonly IComparer<ItemStack> comparer;
-
-		public Comparer(IList<ItemSlot> slots, IComparer<ItemStack> comparer)
-		{
-			this.slots = slots;
-			this.comparer = comparer;
-		}
-
-		public int Compare(int x, int y)
-		{
-			return comparer.Compare(slots[x].Itemstack, slots[y].Itemstack);
-		}
-	}
-
 	/// <summary>
 	/// Слоты, которые участвуют в сортировке. Слоты заблокированных инвентарей (сундуки «только просмотр»
 	/// в чужом привате, сундуки только-на-выдачу) пропускаем: сервер такие перемещения не выполнит,
@@ -44,115 +26,106 @@ public static class Sorter
 		return list;
 	}
 
-	public static void Sort(this IInventory inventory, IComparer<ItemStack> comparer, ICoreClientAPI api, bool merge = true)
+	/// <summary>
+	/// Особый слот: берёт только свои вещи (сумка для руды, колчан). Такие заполняем первыми — подходящими предметами,
+	/// чтобы обычные слоты остались остальному.
+	/// </summary>
+	private static bool Special(ItemSlot slot)
+	{
+		return (slot.StorageType & EnumItemStorageFlags.General) == 0 || !slot.CanStoreTags.IsEmpty;
+	}
+
+	/// <summary>
+	/// Вид слота: у слотов с одинаковым ключом проверка CanHold заведомо одинакова (чтобы не спрашивать каждый слот о
+	/// каждом предмете). Незнакомые типы слотов (моды) считаем каждый отдельно.
+	/// </summary>
+	private static object Kind(ItemSlot slot, int index)
+	{
+		System.Type type = slot.GetType();
+		if (type != typeof(ItemSlot) && type != typeof(ItemSlotSurvival) && type != typeof(ItemSlotUniversal) && type != typeof(ItemSlotBagContent))
+		{
+			return index;
+		}
+		return (slot.Inventory, type, slot.StorageType, slot.MaxSlotStackSize, (slot as ItemSlotBagContent)?.BagIndex ?? (slot.CanStoreTags.IsEmpty ? -1 : 1000 + index));
+	}
+
+	/// <summary>
+	/// Объединяет неполные стопки, потом раскладывает предметы по порядку. Что какой слот примет, узнаём заранее
+	/// (CanHold) и строим план, который выполним целиком (SortPlan), а не пробуем и оставляем на месте при отказе.
+	/// </summary>
+	public static void Sort(this IInventory inventory, IComparer<ItemStack> comparer, ICoreClientAPI api)
 	{
 		List<ItemSlot> slots = SortableSlots(inventory);
-		int count = slots.Count;
-		int[] array = Enumerable.Range(0, count).ToArray();
-		int[] array2 = array.ToArray();
-		int[] array3 = array.Order(new Comparer(slots, comparer)).ToArray();
 		IClientPlayer player = api.World.Player;
-		IPlayerInventoryManager manager = player.InventoryManager;
-		for (int i = 0; i < count; i++)
-		{
-			int num = array3[i];
-			int num2 = array[num];
-			if (num2 == i)
-			{
-				continue;
-			}
-			ItemSlot itemSlot = slots[i];
-			ItemSlot itemSlot2 = slots[num2];
-			bool done;
-			if (itemSlot.Empty)
-			{
-				done = itemSlot2.Empty || MoveAll(itemSlot2, itemSlot);
-			}
-			else if (itemSlot2.Empty)
-			{
-				done = MoveAll(itemSlot, itemSlot2);
-			}
-			else
-			{
-				done = Flip(itemSlot2, itemSlot);
-			}
-			if (!done)
-			{
-				// Игра отказала (слот не принимает этот предмет и т.п.) — та же проверка, что на сервере.
-				// Раскладку не меняем: предметы остались на местах, дальше считаем от настоящего состояния.
-				continue;
-			}
-			ref int reference = ref array2[i];
-			ref int reference2 = ref array2[num2];
-			int num3 = array2[num2];
-			int num4 = array2[i];
-			reference = num3;
-			reference2 = num4;
-			array[array2[i]] = i;
-			array[array2[num2]] = num2;
-		}
-		if (!merge)
+		if (player?.InventoryManager == null || slots.Count < 2)
 		{
 			return;
 		}
-		bool flag = false;
-		int num5 = 0;
-		int num6 = 1;
-		while (num5 < count - 1 && num6 < count)
+		Merge();
+		int[] start = Enumerable.Range(0, slots.Count).Where(i => !slots[i].Empty).ToArray();
+		ItemSlot[] holders = start.Select(i => slots[i]).ToArray();
+		// виды слотов и что каждый принимает
+		Dictionary<object, int> kinds = new Dictionary<object, int>();
+		List<ItemSlot> samples = new List<ItemSlot>();
+		int[] classOf = new int[slots.Count];
+		for (int i = 0; i < slots.Count; i++)
 		{
-			ItemSlot itemSlot3 = slots[num5];
-			ItemSlot itemSlot4 = slots[num6];
-			if (flag && itemSlot3.CanTakeFrom(itemSlot4))
+			object kind = Kind(slots[i], i);
+			if (!kinds.TryGetValue(kind, out int known))
 			{
-				flag = Move(itemSlot4, itemSlot3);
-				if (itemSlot4.Empty)
-				{
-					num6++;
-				}
-				continue;
+				known = kinds[kind] = samples.Count;
+				samples.Add(slots[i]);
 			}
-			flag = true;
-			num5++;
-			if (num5 >= num6)
+			classOf[i] = known;
+		}
+		bool[][] accepts = holders.Select((h, i) => samples.Select((s, k) => classOf[start[i]] == k || (h.StackSize <= s.MaxSlotStackSize && s.CanHold(h))).ToArray()).ToArray();
+		// Enumerable.Order сохраняет прежний порядок одинаковых предметов
+		int[] order = Enumerable.Range(0, start.Length).OrderBy(i => holders[i].Itemstack, comparer).ToArray();
+		int[] slotOrder = Enumerable.Range(0, slots.Count).OrderBy(i => Special(slots[i]) ? 0 : 1).ToArray();
+		int[] target = SortPlan.Build(order, start, classOf, accepts, slotOrder);
+		SortPlan.Run(target, start, slotOrder, (item, slot) => accepts[item][classOf[slot]], Swap);
+
+		void Merge()
+		{
+			for (int i = 0; i < slots.Count; i++)
 			{
-				num6 = num5 + 1;
+				ItemSlot into = slots[i];
+				for (int j = i + 1; j < slots.Count && !into.Empty; j++)
+				{
+					ItemSlot from = slots[j];
+					if (!from.Empty && from.Itemstack.Collectible == into.Itemstack.Collectible && into.CanTakeFrom(from))
+					{
+						Move(from, into);
+					}
+				}
 			}
 		}
-		bool Flip(ItemSlot a, ItemSlot b)
+
+		bool Swap(int a, int b)
 		{
-			if (!a.TryFlipWith(b))
+			ItemSlot from = slots[a];
+			ItemSlot to = slots[b];
+			if (to.Empty)
+			{
+				Move(from, to);
+				return from.Empty;
+			}
+			if (!from.TryFlipWith(to))
 			{
 				return false;
 			}
-			SendPacket(a.Inventory.InvNetworkUtil.GetFlipSlotsPacket(b.Inventory, SlotId(b), SlotId(a)));
+			// через блок-сущность сундука, как ванильный диалог: сервер проверит дальность и при отказе пришлёт откат
+			InventorySync.SendPacket(api, from.Inventory.InvNetworkUtil.GetFlipSlotsPacket(to.Inventory, to.Inventory.GetSlotId(to), from.Inventory.GetSlotId(from)));
 			return true;
 		}
-		// Перенос в пустой слот считается успешным, только если стак ушёл целиком —
-		// частичный перенос раскладка перестановок описать не может.
-		bool MoveAll(ItemSlot from, ItemSlot to)
+
+		void Move(ItemSlot from, ItemSlot to)
 		{
-			Move(from, to);
-			return from.Empty;
-		}
-		bool Move(ItemSlot itemSlot5, ItemSlot to)
-		{
-			int stackSize = itemSlot5.StackSize;
-			int remainingSlotSpace = itemSlot5.GetRemainingSlotSpace(to.Itemstack);
-			ItemStackMoveOperation op = new ItemStackMoveOperation(api.World, EnumMouseButton.Left, (EnumModifierKey)0, EnumMergePriority.AutoMerge, remainingSlotSpace)
+			ItemStackMoveOperation op = new ItemStackMoveOperation(api.World, EnumMouseButton.Left, (EnumModifierKey)0, EnumMergePriority.AutoMerge, from.StackSize)
 			{
 				ActingPlayer = player
 			};
-			SendPacket(manager.TryTransferTo(itemSlot5, to, ref op));
-			return stackSize != itemSlot5.StackSize;
-		}
-		void SendPacket(object obj)
-		{
-			// через блок-сущность сундука, как ванильный диалог: сервер проверит дальность и при отказе пришлёт откат
-			InventorySync.SendPacket(api, obj);
-		}
-		static int SlotId(ItemSlot slot)
-		{
-			return slot.Inventory.GetSlotId(slot);
+			InventorySync.SendPacket(api, player.InventoryManager.TryTransferTo(from, to, ref op));
 		}
 	}
 }

@@ -101,7 +101,7 @@ public static class QuickStacker
 		{
 			foreach (ItemSlot slot in inv)
 			{
-				if (slot?.Itemstack != null)
+				if (slot?.Itemstack?.Collectible?.Code != null)
 				{
 					codes.Add(slot.Itemstack.Collectible.Code);
 				}
@@ -117,7 +117,7 @@ public static class QuickStacker
 		List<ItemSlot> Skip(ItemStack stack) => lockedEmpty.Where(s => !s.Inventory.Any(o => o != null && !o.Empty && o.Itemstack.Equals(api.World, stack, GlobalConstants.IgnoredStackAttributes))).ToList();
 		foreach (ItemSlot slot in PlayerSlots(api.World.Player))
 		{
-			if (!slot.Empty && !SlotLocks.IsLocked(slot) && (all || codes.Contains(slot.Itemstack.Collectible.Code)))
+			if (slot.Itemstack?.Collectible?.Code != null && !SlotLocks.IsLocked(slot) && (all || codes.Contains(slot.Itemstack.Collectible.Code)))
 			{
 				Transfer(api, slot, targets, Skip(slot.Itemstack));
 			}
@@ -137,6 +137,10 @@ public static class QuickStacker
 		{
 			foreach (ItemSlot slot in inv)
 			{
+				if (slot == null)
+				{
+					continue;
+				}
 				if (slot is ItemSlotOffhand || slot is ItemSlotBackpack || (slot.Empty && SlotLocks.IsLocked(slot)))
 				{
 					skip.Add(slot);
@@ -185,7 +189,7 @@ public static class QuickStacker
 	/// <summary>Сколько ещё влезет в непустой слот (для пустого — 0: пополняем только стопки).</summary>
 	private static int Space(ItemSlot slot)
 	{
-		if (slot.Empty)
+		if (slot.Itemstack?.Collectible == null)
 		{
 			return 0;
 		}
@@ -223,6 +227,10 @@ public static class QuickStacker
 
 	private static bool Move(ICoreClientAPI api, IPlayer player, ItemSlot source, ItemSlot target, int quantity)
 	{
+		if (!KeepSlots.Alive(source) || !KeepSlots.Alive(target))
+		{
+			return false;
+		}
 		int before = source.StackSize;
 		ItemStackMoveOperation op = new ItemStackMoveOperation(api.World, EnumMouseButton.Left, (EnumModifierKey)0, EnumMergePriority.AutoMerge, quantity)
 		{

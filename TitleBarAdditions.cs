@@ -170,7 +170,7 @@ public class TitleBarAdditions
 			}
 			GuiComposer composer = dialog.SingleComposer ?? dialog.Composers["maininventory"];
 			// у окна животного сетка называется "slots"
-			GuiElementItemSlotGridBase guiElementItemSlotGridBase = (composer.GetElement("slotgrid") ?? composer.GetElement("slots")) as GuiElementItemSlotGridBase;
+			GuiElementItemSlotGridBase guiElementItemSlotGridBase = (composer?.GetElement("slotgrid") ?? composer?.GetElement("slots")) as GuiElementItemSlotGridBase;
 			if (text != null && text.Length > 0)
 			{
 				guiElementItemSlotGridBase?.FilterItemsBySearchText(text ?? "", null, dummyDict);
@@ -237,6 +237,10 @@ public class TitleBarAdditions
 
 		public void Toggle()
 		{
+			if (textField == null)
+			{
+				return;
+			}
 			visible = !visible;
 			if (visible)
 			{
@@ -317,7 +321,8 @@ public class TitleBarAdditions
 		public void Dispose()
 		{
 			textStatic.Dispose();
-			textField.Dispose();
+			// окно могли закрыть раньше, чем шапку нарисовали
+			textField?.Dispose();
 		}
 	}
 
@@ -354,6 +359,11 @@ public class TitleBarAdditions
 	{
 		if (dialog is GuiDialogBlockEntityInventory guiDialogBlockEntityInventory)
 		{
+			if (guiDialogBlockEntityInventory.Inventory == null)
+			{
+				// дубликат уже открытого окна
+				return;
+			}
 			this.dialog = guiDialogBlockEntityInventory;
 			Activate(api, guiDialogBlockEntityInventory.Inventory, dialog);
 			AddTransferIcons();
@@ -524,6 +534,11 @@ public class TitleBarAdditions
 
 	private void MoveToMerged(GuiDialogBlockEntityInventory dialog)
 	{
+		// дубликат уже открытого окна или сундук, который только что сломали: объединять нечего
+		if (dialog?.Inventory == null || dialog.BlockEntityPosition == null || api.World.BlockAccessor.GetBlockEntity(dialog.BlockEntityPosition) == null)
+		{
+			return;
+		}
 		if (Patch_ChestDialog.BlockCloseInventory(dialog.TryClose))
 		{
 			MergedInventory.MergeFromDialog(dialog, api);

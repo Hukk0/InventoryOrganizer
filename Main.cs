@@ -119,7 +119,7 @@ public class Main : ModSystem
 				return;
 			}
 			BlockEntityGenericTypedContainer blockEntity = found as BlockEntityGenericTypedContainer;
-			if (blockEntity == null || blockEntity.Inventory.HasOpened(player))
+			if (blockEntity?.Inventory == null || blockEntity.Inventory.HasOpened(player))
 			{
 				return;
 			}
@@ -157,7 +157,7 @@ public class Main : ModSystem
 		accessor.WalkBlocks(min, max, (Block b, int x, int y, int z) =>
 		{
 			pos.Set(x, y, z);
-			if (accessor.GetBlockEntity(pos) is BlockEntityGenericTypedContainer chest && !chest.Inventory.HasOpened(player) && !skip.Contains(pos) && Reach.DistanceTo(api, pos) <= range)
+			if (accessor.GetBlockEntity(pos) is BlockEntityGenericTypedContainer chest && chest.Inventory?.HasOpened(player) == false && !skip.Contains(pos) && Reach.DistanceTo(api, pos) <= range)
 			{
 				found.Add(chest);
 			}

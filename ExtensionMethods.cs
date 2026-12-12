@@ -10,16 +10,17 @@ public static class ExtensionMethods
 
 	public static string GetDialogTitle(this BlockEntityOpenableContainer self)
 	{
-		if (self is BlockEntityGenericContainer blockEntityGenericContainer)
+		string title = null;
+		if (self is BlockEntityGenericContainer generic && generic.dialogTitleLangCode != null)
 		{
-			return Lang.Get(blockEntityGenericContainer.dialogTitleLangCode);
+			title = Lang.Get(generic.dialogTitleLangCode);
 		}
-		if (!(self is BlockEntityGenericTypedContainer { DialogTitle: var dialogTitle }))
+		else if (self is BlockEntityGenericTypedContainer typed)
 		{
-			self.Api.Logger.Warning("Could not get dialog title for container entity of type " + self.GetType().FullName + ".");
-			return null;
+			title = typed.DialogTitle;
 		}
-		return dialogTitle;
+		// прочие (воронка, контейнеры модов): имя блока; пустой заголовок окну давать нельзя
+		return title ?? self.Block?.GetPlacedBlockName(self.Api.World, self.Pos) ?? "";
 	}
 
 	public static int FindColumns(this BlockEntity self)
