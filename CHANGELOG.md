@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.2
+
+- Added Merge by default (off by default). Right-click opens a container in the merged window. Hold Shift or Ctrl to open it separately.
+- The settings list now scrolls without making the window taller.
+- Fixed a crash when opening a merged window with distinct colors enabled and a manually colored container that had no automatic color.
+- The Sort tooltip now explains how to lock a slot with the middle mouse button.
+
 ## 2.2.1
 
 - The Quick stack and Restock buttons flash green too when they have moved something. The Sort button now flashes only if something changed place.

@@ -37,6 +37,8 @@ public static class InventoryTweaks
 
 		public bool ShiftClickStorageTakesMatching = true;
 
+		public bool MergeByDefault = false;
+
 		/// <summary>The window opened by F takes in containers that come into reach.</summary>
 		public bool AutoAddContainers = false;
 

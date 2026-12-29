@@ -116,25 +116,20 @@ public static class ContainerColors
 		int previous = -1;
 		foreach (string id in ids)
 		{
-			if (picked.TryGetValue(id, out int own))
+			if (!auto.TryGetValue(id, out int index))
 			{
-				previous = own;
-			}
-			else if (auto.TryGetValue(id, out int known))
-			{
-				previous = Palette[known];
-			}
-			else
-			{
-				// the least used here; of those, the one least like the container before it
+				// Even a manually colored container needs a base color for the reset button.
 				int prev = previous;
-				int index = Enumerable.Range(0, Palette.Length).OrderBy(p => window[p]).ThenByDescending(p => prev < 0 ? 0 : Distance(Palette[p], prev)).ThenBy(p => world[p]).First();
-				previous = Palette[index];
+				index = Enumerable.Range(0, Palette.Length).OrderBy(p => window[p]).ThenByDescending(p => prev < 0 ? 0 : Distance(Palette[p], prev)).ThenBy(p => world[p]).First();
 				auto[id] = index;
-				window[index]++;
 				world[index]++;
 				changed = true;
+				if (!picked.ContainsKey(id))
+				{
+					window[index]++;
+				}
 			}
+			previous = picked.TryGetValue(id, out int rgb) ? rgb : Palette[index];
 		}
 		if (changed)
 		{

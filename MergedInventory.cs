@@ -404,28 +404,25 @@ public class MergedInventory : InventoryBase
 		ICoreClientAPI coreClientAPI = container.Api as ICoreClientAPI;
 		// клик в мире — модификаторы по настройкам управления игрока, как у самой игры
 		EntityControls controls = coreClientAPI?.InWorldControls();
-		bool flag = controls != null && (controls.ShiftKey || controls.CtrlKey);
+		bool modifier = controls != null && (controls.ShiftKey || controls.CtrlKey);
 		if (current != null)
 		{
-			if (!flag)
-			{
-				return current.HandleServerPacket(container, id, data);
-			}
+			return !modifier && current.HandleServerPacket(container, id, data);
+		}
+
+		// Only opening the first container changes. Once merged, modifiers always open separately.
+		if (id is not (1000 or 5000) || modifier == InventoryTweaks.Settings.MergeByDefault)
+		{
 			return false;
 		}
-		if (flag)
+		current = new MergedInventory(coreClientAPI);
+		if (!current.HandleServerPacket(container, id, data))
 		{
-			if (current == null)
-			{
-				current = new MergedInventory(coreClientAPI);
-			}
-			if (current.HandleServerPacket(container, id, data))
-			{
-				UpdateDialog(coreClientAPI);
-				return true;
-			}
+			current = null;
+			return false;
 		}
-		return false;
+		UpdateDialog(coreClientAPI);
+		return true;
 	}
 
 	/// <summary>
