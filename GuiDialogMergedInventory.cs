@@ -164,7 +164,7 @@ public class GuiDialogMergedInventory : GuiDialogGeneric
 		// scroll positions survive a recompose (resize, a container added or removed)
 		float blockY = SingleComposer?.GetScrollbar("blockscroll")?.CurrentYPosition ?? 0f;
 		float slotY = SingleComposer?.GetScrollbar("scrollbar")?.CurrentYPosition ?? 0f;
-		double innerHeight = (double)inventory.PartsCount * 0.8 * iconSize + unscaledSlotPadding;
+		double innerHeight = (double)inventory.PartsCount * GuiElementBlockList.RowHeight + unscaledSlotPadding;
 		ElementBounds outer = ElementStdBounds.SlotGrid(EnumDialogArea.None, unscaledSlotPadding, unscaledSlotPadding, num, rows);
 		ElementBounds inner = ElementStdBounds.SlotGrid(EnumDialogArea.None, 0.0, 0.0, num, num2);
 		ScrolledBounds scrolledBounds = new ScrolledBounds(outer, inner, 6.0);
@@ -225,8 +225,17 @@ public class GuiDialogMergedInventory : GuiDialogGeneric
 			.AddStaticCustomDraw(grip, DrawGrip)
 			.Compose()
 			.UnfocusOwnElements();
-		scrolledBounds2.SetupScrollbar(blockY);
+		containerScroll = scrolledBounds2;
+		containerScroll.SetupScrollbar(blockY);
+		containerScroll.SmoothWheelBy(GuiElementBlockList.RowHeight);
 		scrolledBounds.SetupScrollbar(slotY);
+		if (composer.GetScrollbar("blockscroll") != null)
+		{
+			// Only the slot grid drives the list. Moving the list itself never moves the slots.
+			scrolledBounds.Scrolled += offset => guiElementHighlightItemSlotGrid.FollowSlots(scrolledBounds2, offset, rows, Step);
+			guiElementHighlightItemSlotGrid.HoveredContainer += index =>
+				scrolledBounds2.ShowRows(index, index, GuiElementBlockList.RowHeight, center: false);
+		}
 	}
 
 	// A small triangle in the bottom right corner; gold like the slot lock mark when the size is fixed
@@ -253,6 +262,7 @@ public class GuiDialogMergedInventory : GuiDialogGeneric
 	}
 
 	private GuiElementBlockList blockList;
+	private ScrolledBounds containerScroll;
 
 	public override void OnMouseDown(MouseEvent args)
 	{
@@ -372,6 +382,7 @@ public class GuiDialogMergedInventory : GuiDialogGeneric
 	/// <summary>While the grip is dragged, a frame follows the mouse smoothly; the window snaps to whole slots inside it.</summary>
 	public override void OnRenderGUI(float deltaTime)
 	{
+		containerScroll?.Animate(deltaTime);
 		base.OnRenderGUI(deltaTime);
 		if (grip != null)
 		{

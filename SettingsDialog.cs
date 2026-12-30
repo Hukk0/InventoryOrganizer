@@ -202,9 +202,8 @@ public class GuiDialogOrganizerSettings : GuiDialog
 		CairoFont label = CairoFont.WhiteSmallText();
 		CairoFont header = CairoFont.WhiteSmallishText().WithWeight(Cairo.FontWeight.Bold);
 		header.Color[3] = 0.6;
-		const double SwitchSize = 26.0;
+		const double SwitchSize = 21.0;
 		const double HeaderHeight = 28.0;
-		const double SectionGap = 8.0;
 		// little room above the first header and below the last row (the game's dialog padding is 20 all around)
 		const double PadV = 6.0;
 		const double Gap = 15.0;
@@ -217,36 +216,22 @@ public class GuiDialogOrganizerSettings : GuiDialog
 		double target = (opener?.ParentBounds?.OuterHeight ?? 0.0) / RuntimeEnv.GUIScale;
 		double viewHeight = Math.Clamp(target > 0 ? target - chrome : double.MaxValue, 376.0, 420.0);
 		viewHeight = Math.Min(viewHeight, Math.Max(MinRowHeight, capi.Render.FrameHeight / RuntimeEnv.GUIScale - chrome));
-		// Leave a section header with its first option when the entire section is below the fold.
-		double visibleHeaders = 0;
-		int visibleRows = 0;
-		foreach (var section in sections)
-		{
-			double available = viewHeight - visibleHeaders - HeaderHeight - SectionGap;
-			int count = Math.Min(section.rows.Length, (int)Math.Floor(available / MinRowHeight) - visibleRows);
-			if (count <= 0) break;
-			visibleHeaders += HeaderHeight + SectionGap;
-			visibleRows += count;
-			if (count < section.rows.Length) break;
-		}
-		double rowHeight = visibleRows > 0 ? (viewHeight - visibleHeaders) / visibleRows : MinRowHeight;
+		// Headings and switches share a row pitch so both scroll stops show whole rows.
+		int visibleRows = Math.Clamp((int)(viewHeight / MinRowHeight), 1, 12);
+		double rowHeight = viewHeight / visibleRows;
 		double switchInset = (rowHeight - SwitchSize) / 2.0;
-		double contentHeight = sections.Count * (HeaderHeight + SectionGap) + sections.Sum(s => s.rows.Length) * rowHeight;
-		ElementBounds view = ElementBounds.Fixed(0, GuiStyle.TitleBarHeight, width, viewHeight);
-		ElementBounds content = ElementBounds.Fixed(0, 0, width, contentHeight);
+		// Trim the empty space before and after the visible rows equally.
+		ElementBounds view = ElementBounds.Fixed(0, GuiStyle.TitleBarHeight + switchInset, width, viewHeight - 2.0 * switchInset);
+		ElementBounds content = ElementBounds.Fixed(0, 0, width, view.fixedHeight);
 		ElementBounds scroll = ElementStdBounds.VerticalScrollbar(view);
-		// Align the track with the first and last visible switches without shrinking the list.
-		if (visibleRows > 0)
-		{
-			scroll.fixedOffsetY = view.fixedY + HeaderHeight + switchInset;
-			scroll.fixedHeight = viewHeight - HeaderHeight - SectionGap - 2.0 * switchInset;
-		}
 		// The visible thumb sits inside the scrollbar's own padding. Match it on the text side.
 		double pad = GuiStyle.ElementToDialogPadding - scroll.fixedPaddingX;
 		view.fixedX = scroll.fixedPaddingX;
 		scroll.fixedOffsetX = view.fixedX + width + 10.0;
 		ElementBounds bg = ElementBounds.Fill.WithFixedPadding(pad, PadV);
-		bg.BothSizing = ElementSizing.FitToChildren;
+		bg.horizontalSizing = ElementSizing.FitToChildren;
+		bg.verticalSizing = ElementSizing.Fixed;
+		bg.fixedHeight = GuiStyle.TitleBarHeight + viewHeight;
 		double outerWidth = scroll.fixedOffsetX + scroll.fixedWidth + 2.0 * (scroll.fixedPaddingX + pad);
 		double outerHeight = chrome + viewHeight;
 		(double x, double y)? spot = Place(opener, outerWidth, outerHeight);
@@ -259,7 +244,7 @@ public class GuiDialogOrganizerSettings : GuiDialog
 			.AddShadedDialogBG(bg)
 			.AddDialogTitleBar(Lang.Get("inventoryorganizer:settings-title"), () => TryClose())
 			.BeginChildElements(bg);
-		var list = new GuiElementContainer(capi, content) { unscaledCellSpacing = (int)SectionGap };
+		var list = new GuiElementContainer(capi, content) { unscaledCellSpacing = 0 };
 		composer.AddVerticalScrollbar(offset =>
 		{
 			content.fixedY = -offset;
@@ -267,14 +252,15 @@ public class GuiDialogOrganizerSettings : GuiDialog
 		}, scroll, "scroll")
 			.BeginClip(view)
 			.AddInteractiveElement(list);
-		double y = 0.0;
+		double y = -switchInset;
 		foreach ((string h, Row[] rows) in sections)
 		{
-			list.Add(new GuiElementStaticText(capi, Lang.Get("inventoryorganizer:" + h), header.Orientation, ElementBounds.Fixed(0.0, y + 1.0, width, HeaderHeight), header));
-			y += HeaderHeight;
+			double headerY = y + (rowHeight - HeaderHeight) / 2.0 + 2.0;
+			list.Add(new GuiElementStaticText(capi, Lang.Get("inventoryorganizer:" + h), header.Orientation, ElementBounds.Fixed(0.0, headerY, width, HeaderHeight), header));
+			y += rowHeight;
 			foreach (Row row in rows)
 			{
-				ElementBounds text = ElementBounds.Fixed(0.0, y + switchInset + 2.0, labelWidth, SwitchSize);
+				ElementBounds text = ElementBounds.Fixed(0.0, y + switchInset, labelWidth, SwitchSize);
 				list.Add(new GuiElementStaticText(capi, Lang.Get("inventoryorganizer:setting-" + row.Key), label.Orientation, text, label));
 				string hoverKey = "inventoryorganizer:setting-" + row.Key + "-hover";
 				if (Lang.HasTranslation(hoverKey, findWildcarded: false, logErrors: false))
@@ -291,10 +277,9 @@ public class GuiDialogOrganizerSettings : GuiDialog
 				list.Add(toggle);
 				y += rowHeight;
 			}
-			y += SectionGap;
 		}
 		SingleComposer = composer.EndClip().EndChildElements().Compose();
-		SingleComposer.GetScrollbar("scroll").SetHeights((float)viewHeight, (float)content.fixedHeight);
+		SingleComposer.GetScrollbar("scroll").SetHeights((float)view.fixedHeight, (float)(y - switchInset));
 	}
 
 	public override void OnGuiClosed()

@@ -7,6 +7,8 @@ public class ScrolledBounds
 	{
 		private readonly ElementBounds limit;
 
+		public Action<float> SmoothWheel;
+
 		public GuiElementLimitedScrollbar(ICoreClientAPI capi, Action<float> onScroll, ElementBounds bounds, ElementBounds limit)
 			: base(capi, onScroll, bounds)
 		{
@@ -17,7 +19,16 @@ public class ScrolledBounds
 		{
 			if (limit.PointInside(api.Input.MouseX, api.Input.MouseY))
 			{
-				base.OnMouseWheel(api, args);
+				if (SmoothWheel == null)
+				{
+					base.OnMouseWheel(api, args);
+					return;
+				}
+				if (!args.IsHandled && args.delta != 0)
+				{
+					SmoothWheel(args.delta);
+					args.SetHandled();
+				}
 			}
 		}
 	}
@@ -46,7 +57,9 @@ public class ScrolledBounds
 
 	private ElementBounds scroll;
 
-	private GuiElementScrollbar scrollbar;
+	private GuiElementLimitedScrollbar scrollbar;
+	private float? destination;
+	private float startY, elapsed;
 
 	/// <summary>Extra room left of the view that scrolled content may draw into (set before composing).</summary>
 	public double ClipLeft;
@@ -133,12 +146,60 @@ public class ScrolledBounds
 		scrollbar.SetNewTotalHeight(total);
 	}
 
+	public event Action<float> Scrolled;
+
+	public void SmoothWheelBy(double step)
+	{
+		if (scrollbar != null)
+			scrollbar.SmoothWheel = delta => MoveTo((destination ?? scrollbar.CurrentYPosition) - delta * step);
+	}
+
+	public void ShowRows(int first, int last, double pitch, bool center)
+	{
+		if (scrollbar == null || first < 0 || last < first) return;
+		double top = scrollMargin + first * pitch;
+		double bottom = scrollMargin + (last + 1) * pitch;
+		double y = destination ?? scrollbar.CurrentYPosition;
+		if (!center && top >= y && bottom <= y + viewHeight) return;
+		MoveTo((top + bottom - viewHeight) / 2);
+	}
+
+	private void MoveTo(double target)
+	{
+		if (scrollbar.mouseDownOnScrollbarHandle) return;
+		float end = (float)Math.Clamp(target, 0, Inner.fixedHeight + padding - viewHeight);
+		if (Math.Abs((destination ?? scrollbar.CurrentYPosition) - end) < 0.01f) return;
+		startY = scrollbar.CurrentYPosition;
+		destination = end;
+		elapsed = 0;
+	}
+
+	public void Animate(float dt)
+	{
+		if (destination is not float end) return;
+		elapsed += dt;
+		float t = Math.Clamp(elapsed / 0.24f, 0f, 1f);
+		float remaining = 1f - t;
+		float y = end + (startY - end) * remaining * remaining * remaining;
+		if (t >= 1f) destination = null;
+		scrollbar.CurrentYPosition = y;
+		ApplyOffset(y);
+	}
+
 	private void OnScroll(float value)
+	{
+		// Direct dragging takes over immediately, even midway through a wheel animation.
+		destination = null;
+		ApplyOffset(value);
+	}
+
+	private void ApplyOffset(float value)
 	{
 		if (useScroll)
 		{
 			Inner.fixedY = scrollMargin - (double)value;
 			Inner.CalcWorldBounds();
+			Scrolled?.Invoke(value);
 		}
 	}
 }

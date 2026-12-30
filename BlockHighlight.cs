@@ -1,40 +1,32 @@
 using System;
+using OpenTK.Graphics.OpenGL;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
 using Vintagestory.Client.NoObf;
+using Vintagestory.GameContent;
 
 public class BlockHighlight : IRenderer, IDisposable
 {
 	private readonly ICoreClientAPI api;
 
-	private readonly ClientMain game;
-
 	private readonly WireframeCube wireframe;
 
 	private BlockEntity entity;
 
-	private bool registered;
+	private Cuboidf[] boxes;
 
-	public BlockEntity Entity
-	{
-		get
-		{
-			return entity;
-		}
-		set
-		{
-			entity = value;
-			if (value == null)
-			{
-				Unregister();
-			}
-			else if (!registered)
-			{
-				Register();
-			}
-		}
-	}
+	private readonly ContainerOutline outline = new ContainerOutline();
+
+	private readonly ContainerOutline.Model model = new();
+
+	private bool prepareModel;
+
+	private bool failed;
+
+	private int rgb = 0xffffff;
+
+	private Vec4f color = ContainerColors.Tint(0xffffff);
 
 	public double RenderOrder => 0.91;
 
@@ -43,26 +35,75 @@ public class BlockHighlight : IRenderer, IDisposable
 	public BlockHighlight(ICoreClientAPI api)
 	{
 		this.api = api;
-		game = api.World as ClientMain;
 		wireframe = WireframeCube.CreateUnitCube(api, -1);
 	}
 
-	private void Register()
+	public void SetTarget(BlockEntity target, int tint)
 	{
-		api.Event.RegisterRenderer(this, EnumRenderStage.AfterFinalComposition);
-		registered = true;
+		if (rgb != tint)
+		{
+			rgb = tint;
+			color = ContainerColors.Tint(tint);
+		}
+		if (entity != target)
+		{
+			model.Dispose();
+			prepareModel = target != null;
+			boxes = null;
+			if (target == null)
+			{
+				api.Event.UnregisterRenderer(this, EnumRenderStage.AfterFinalComposition);
+			}
+			else if (entity == null)
+			{
+				api.Event.RegisterRenderer(this, EnumRenderStage.AfterFinalComposition);
+			}
+			entity = target;
+		}
 	}
 
-	private void Unregister()
+	// Use the game's multiblock layout, including the mirrored selection box of a trunk's second half.
+	internal static Cuboidf[] OutlineBoxes(IBlockAccessor accessor, Block block, BlockPos pos)
 	{
-		api.Event.UnregisterRenderer(this, EnumRenderStage.AfterFinalComposition);
-		registered = false;
+		if (block == null) return null;
+		var multi = block.GetBehavior<BlockBehaviorMultiblock>();
+		if (multi == null) return block.GetSelectionBoxes(accessor, pos);
+
+		Cuboidf bounds = null;
+		multi.IterateOverEach(pos, part =>
+		{
+			Block piece = block;
+			if (!part.Equals(pos))
+			{
+				if (accessor.GetBlock(part) is not BlockMultiblock mb || mb.OffsetInv == null ||
+					!part.AddCopy(mb.OffsetInv).Equals(pos)) return true;
+				piece = mb;
+			}
+			var parts = piece.GetSelectionBoxes(accessor, part);
+			if (parts == null) return true;
+			foreach (var box in parts)
+			{
+				var b = box.OffsetCopy(part.X - pos.X, part.Y - pos.Y, part.Z - pos.Z);
+				if (bounds == null) bounds = b;
+				else
+				{
+					bounds.X1 = Math.Min(bounds.X1, b.X1);
+					bounds.Y1 = Math.Min(bounds.Y1, b.Y1);
+					bounds.Z1 = Math.Min(bounds.Z1, b.Z1);
+					bounds.X2 = Math.Max(bounds.X2, b.X2);
+					bounds.Y2 = Math.Max(bounds.Y2, b.Y2);
+					bounds.Z2 = Math.Max(bounds.Z2, b.Z2);
+				}
+			}
+			return true;
+		});
+		return bounds == null ? block.GetSelectionBoxes(accessor, pos) : new[] { bounds };
 	}
 
 	public void Dispose()
 	{
-		entity = null;
-		Unregister();
+		SetTarget(null, 0xffffff);
+		outline.Dispose();
 		wireframe.Dispose();
 	}
 
@@ -73,24 +114,56 @@ public class BlockHighlight : IRenderer, IDisposable
 			return;
 		}
 		BlockPos pos = entity.Pos;
-		float lineWidth = 1.6f * ClientSettings.Wireframethickness;
-		Block block = entity.Block;
-		Vec4f color = new Vec4f(0f, 0.8f, 0.8f, 0.6f);
-		Cuboidf[] selectionBoxes = block.GetSelectionBoxes(game.BlockAccessor, pos);
-		if (selectionBoxes != null && selectionBoxes.Length != 0)
+		float lineWidth = 3.2f * ClientSettings.Wireframethickness;
+		if (prepareModel && !failed)
 		{
-			Cuboidf[] array = selectionBoxes;
-			Cuboidf[] array2 = array;
-			foreach (Cuboidf cuboidf in array2)
+			prepareModel = false;
+			try
 			{
-				float xSize = cuboidf.XSize;
-				float ySize = cuboidf.YSize;
-				float zSize = cuboidf.ZSize;
-				double posx = (float)pos.X + cuboidf.X1;
-				double posy = (float)pos.Y + cuboidf.Y1;
-				double posz = (float)pos.Z + cuboidf.Z1;
-				wireframe.Render(api, posx, posy, posz, xSize, ySize, zSize, lineWidth, color);
+				model.SetModel(api, entity);
 			}
+			catch (Exception ex)
+			{
+				model.Dispose();
+				api.Logger.Warning("[Inventory Organizer] Cannot outline {0}: {1}", entity.Block?.Code, ex);
+			}
+		}
+		if (!failed)
+		{
+			try
+			{
+				if (outline.Draw(model, api, pos, color, lineWidth))
+				{
+					return;
+				}
+			}
+			catch (Exception ex2)
+			{
+				failed = true;
+				api.Logger.Warning("[Inventory Organizer] Model outline unavailable: {0}", ex2);
+			}
+		}
+		if (boxes == null)
+		{
+			boxes = OutlineBoxes(api.World.BlockAccessor, entity.Block, pos) ?? Array.Empty<Cuboidf>();
+		}
+		if (boxes.Length == 0)
+		{
+			return;
+		}
+		DepthFunction integer = (DepthFunction)GL.GetInteger(GetPName.DepthFunc);
+		try
+		{
+			GL.DepthFunc(DepthFunction.Always);
+			Cuboidf[] array = boxes;
+			foreach (Cuboidf cuboidf in array)
+			{
+				wireframe.Render(api, (double)pos.X + (double)cuboidf.X1, (double)pos.Y + (double)cuboidf.Y1, (double)pos.Z + (double)cuboidf.Z1, cuboidf.XSize, cuboidf.YSize, cuboidf.ZSize, lineWidth, color);
+			}
+		}
+		finally
+		{
+			GL.DepthFunc(integer);
 		}
 	}
 }

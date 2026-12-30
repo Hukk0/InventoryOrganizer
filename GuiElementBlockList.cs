@@ -57,6 +57,8 @@ public class GuiElementBlockList : GuiElement
 		}
 	}
 
+	public static double RowHeight => 0.8 * IconSize;
+
 	public static readonly double IconSize = 1.6 * GuiElementPassiveItemSlot.unscaledSlotSize;
 
 	public static readonly double DragDistance = 6.0;
@@ -278,7 +280,7 @@ public class GuiElementBlockList : GuiElement
 			my = api.Input.MouseY;
 		}
 		double num = GuiElement.scaled(IconSize);
-		Rectangled rectangled = new Rectangled(Bounds.renderX, Bounds.renderY, num, 0.8 * num);
+		Rectangled rectangled = new Rectangled(Bounds.renderX, Bounds.renderY, num, GuiElement.scaled(RowHeight));
 		for (int i = 0; i < blocks.Count; i++)
 		{
 			bool arg = rectangled.PointInside(mx, my);
@@ -385,8 +387,8 @@ public class GuiElementBlockList : GuiElement
 		if (num != hoveredIndex)
 		{
 			this.OnBlockHover?.Invoke(hoveredIndex);
-			highlight.Entity = ((hoveredIndex >= 0) ? blocks[hoveredIndex].entity : null);
 		}
+		highlight.SetTarget(hoveredIndex >= 0 ? blocks[hoveredIndex].entity : null, ContainerColors.OutlineColor(Colors, hoveredIndex));
 		close.EnsureTooltipRendered(deltaTime);
 		split.EnsureTooltipRendered(deltaTime);
 	}

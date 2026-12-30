@@ -47,6 +47,42 @@ public class GuiElementHighlightItemSlotGrid : GuiElementItemSlotGrid
 		rendered = traverse.Field<OrderedDictionary<int, ItemSlot>>("renderedSlots").Value;
 	}
 
+	public event Action<int> HoveredContainer;
+
+	public override void OnMouseMove(ICoreClientAPI api, MouseEvent args)
+	{
+		int previous = hoverSlotId;
+		base.OnMouseMove(api, args);
+		if (HoveredContainer == null || hoverSlotId < 0 || previous == hoverSlotId) return;
+		int i = Array.BinarySearch(boundaries, hoverSlotId);
+		HoveredContainer(i >= 0 ? i : ~i - 1);
+	}
+
+	// Follow the owners of the rows in view, not a percentage of the inventory.
+	// A trunk, a basket and a bag all take one icon but very different numbers of slots.
+	public void FollowSlots(ScrolledBounds list, float offset, int rows, double step)
+	{
+		if (slotOwner == null || slotOwner.Length == 0) return;
+		int firstRow = (int)Math.Floor(offset / step + 0.5);
+		int first = Math.Min(firstRow * cols, slotOwner.Length - 1);
+		int last = Math.Min(first + rows * cols, slotOwner.Length) - 1;
+		int start = slotOwner[first], end = slotOwner[last];
+		double pitch = GuiElementBlockList.RowHeight;
+		if ((end - start + 1) * pitch > list.Height)
+		{
+			// More containers than icons fit. Prefer the slot under the stationary mouse during wheel scrolling.
+			int focus = first == 0 ? first : last == slotOwner.Length - 1 ? last : (first + last) / 2;
+			for (int k = first; k <= last; k++)
+			{
+				if (!SlotBounds[k].PointInside(api.Input.MouseX, api.Input.MouseY)) continue;
+				focus = k;
+				break;
+			}
+			start = end = slotOwner[focus];
+		}
+		list.ShowRows(start, end, pitch, center: true);
+	}
+
 	public void SetHighlight(int i)
 	{
 		highlight = i;
@@ -464,7 +500,7 @@ public class GuiElementHighlightItemSlotGrid : GuiElementItemSlotGrid
 			// container needs none)
 			if (highlight >= 0 && highlight < boundaries.Length && boundaries.Length > 1)
 			{
-				RenderOutline(Plain, highlight, 0xFFFFFF, 0.8f);
+				RenderOutline(Plain, highlight, ColorOf(highlight), 0.8f);
 			}
 			return;
 		}
@@ -506,7 +542,7 @@ public class GuiElementHighlightItemSlotGrid : GuiElementItemSlotGrid
 
 	private int ColorOf(int i)
 	{
-		return (Colors != null && i < Colors.Length) ? Colors[i] : 0xFFFFFF;
+		return ContainerColors.OutlineColor(Colors, i);
 	}
 
 	private void RenderOutline(int kind, int i, int rgb, float alpha, float z = 50f)

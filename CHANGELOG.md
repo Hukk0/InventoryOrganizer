@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.3
+
+- Middle-click to lock Strong Back slots in xSkills Fork. Switching hotbars moves the locks with the items. Sorting and Quick Stack respect the locks on both bars.
+- Hover over a container in the merged list to see its model outlined in the container's color. A thin dark border keeps the outline visible against bright backgrounds.
+- The container list follows the item grid as you scroll or hover over slots. You can still scroll the list independently.
+
 ## 2.2.2
 
 - Added Merge by default (off by default). Right-click opens a container in the merged window. Hold Shift or Ctrl to open it separately.

@@ -75,6 +75,12 @@ public static class ContainerColors
 	/// <summary>Color when nothing better is known.</summary>
 	public const int Default = 0xFFFFFF;
 
+	// Shared by the slot outline and the wireframe in the world.
+	public static int OutlineColor(int[] colors, int index)
+	{
+		return Enabled && colors != null && index >= 0 && index < colors.Length ? colors[index] : Default;
+	}
+
 	private static string AutoKey(ICoreClientAPI capi) => "inventoryorganizer-autocolors-" + capi.World.SavegameIdentifier;
 
 	/// <summary>

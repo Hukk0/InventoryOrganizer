@@ -52,6 +52,7 @@ public static class SlotLocks
 	public static void Setup(ICoreClientAPI capi)
 	{
 		api = capi;
+		InstallStrongBack();
 		locked = new HashSet<string>();
 		try
 		{
@@ -65,6 +66,51 @@ public static class SlotLocks
 		{
 			capi.Logger.Warning("[inventoryorganizer] Could not load " + FileName + ": " + e.Message);
 		}
+	}
+
+	// Intercept only flips in Strong Back's switch command, including remapped keys.
+	private static bool strongBackChanged;
+
+	private static void InstallStrongBack()
+	{
+		var type = AccessTools.TypeByName("XSkills.XSkillsPlayerInventory");
+		if (type == null) return;
+		var method = AccessTools.DeclaredMethod(type, "SwitchInventories", Type.EmptyTypes);
+		if (method == null) return;
+		var harmony = new Harmony("inventoryorganizer");
+		harmony.Patch(method,
+			transpiler: new HarmonyMethod(typeof(SlotLocks), nameof(ReplaceStrongBackFlip)),
+			finalizer: new HarmonyMethod(typeof(SlotLocks), nameof(FinishStrongBack)));
+	}
+
+	private static IEnumerable<CodeInstruction> ReplaceStrongBackFlip(IEnumerable<CodeInstruction> instructions)
+	{
+		var flip = AccessTools.Method(typeof(InventoryBase), nameof(InventoryBase.TryFlipItems), new[] { typeof(int), typeof(ItemSlot) });
+		return Transpilers.MethodReplacer(instructions, flip, AccessTools.Method(typeof(SlotLocks), nameof(StrongBackFlip)));
+	}
+
+	private static object StrongBackFlip(InventoryBase extra, int index, ItemSlot other)
+	{
+		object packet = extra.TryFlipItems(index, other);
+		if (packet == null || extra.ClassName != "xskillshotbar" || other.Inventory?.ClassName != "hotbar") return packet;
+		string a = Key(extra[index]);
+		string b = Key(other);
+		if (a == null || b == null || locked.Contains(a) == locked.Contains(b)) return packet;
+		if (locked.Remove(a)) locked.Add(b);
+		else
+		{
+			locked.Remove(b);
+			locked.Add(a);
+		}
+		strongBackChanged = true;
+		return packet;
+	}
+
+	private static void FinishStrongBack()
+	{
+		if (!strongBackChanged) return;
+		strongBackChanged = false;
+		StoreLocks();
 	}
 
 	public static void Dispose()
@@ -101,8 +147,8 @@ public static class SlotLocks
 		if (slot.Inventory is InventoryBasePlayer inv)
 		{
 			string name = inv.ClassName;
-			// только свои хотбар и рюкзак
-			if ((name != "hotbar" && name != "backpack") || api.World.Player.InventoryManager.GetOwnInventory(name) != inv)
+			// Strong Back exposes its own slots through the backpack grid. Keep their keys separate.
+			if ((name != "hotbar" && name != "backpack" && name != "xskillshotbar") || api.World.Player.InventoryManager.GetOwnInventory(name) != inv)
 			{
 				return null;
 			}
@@ -121,6 +167,11 @@ public static class SlotLocks
 	private static void Save()
 	{
 		api.Gui.PlaySound("toggleswitch");
+		StoreLocks();
+	}
+
+	private static void StoreLocks()
+	{
 		try
 		{
 			List<string> list = new List<string>(locked);
